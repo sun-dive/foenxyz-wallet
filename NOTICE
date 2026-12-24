@@ -1,0 +1,117 @@
+foenxyz wallet
+Copyright 2026 sun-dive
+
+Licensed under the Business Source License 1.1. See LICENSE.
+Source-available now; converts to the Apache License 2.0 on 2030-09-09.
+
+⚠ This licence covers this wallet's own code. Third-party components are
+  NOT covered by it: what is included, who owns it, and under what terms
+  is recorded below.
+
+----------------------------------------------------------------------
+Third-party software
+----------------------------------------------------------------------
+
+This product includes software developed by Paul Miller.
+
+  @noble/hashes 2.4.0
+  Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+  Licensed under the MIT License. Its files are in vendor/noble-hashes/,
+  unchanged, with its LICENSE beside them; the full text is reproduced
+  below.
+
+  Used for: SHA-256, SHA-512, RIPEMD-160, HMAC and PBKDF2.
+
+  Why a dependency at all, when the rest of this repository has none:
+  these must be SYNCHRONOUS. The browser provides hashing only through
+  crypto.subtle, which is asynchronous, and the application calls them
+  synchronously. Node's crypto does not run in a browser. ⇒ A pure-JS
+  implementation is required, and a widely used, actively maintained,
+  independently reviewed one is more likely to be correct than a fresh
+  implementation of the same specifications.
+
+  MIT requires that the copyright notice travel with every copy, so it
+  is reproduced here as well as in vendor/noble-hashes/LICENSE.
+
+----------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+----------------------------------------------------------------------
+
+----------------------------------------------------------------------
+Third-party data
+----------------------------------------------------------------------
+
+  impl/js/data/wordlist-english.mjs
+  BIP-39's official English wordlist, from bitcoin/bips.
+  BIP-39 is public specification text.
+
+  Reproduced because the standard requires exactly these words in
+  exactly this order: substituting any of them produces a wallet no
+  other implementation can restore. It is data, not code.
+
+  ⚠ It is a MODULE rather than the original text file because the
+  wallet is browser-only and there is no filesystem to read from. The
+  words are unchanged. test/bip39.mjs reconstructs the file's exact
+  form and checks its sha256 against the published one:
+    2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda
+  ⇒ so "byte-identical to the official list" is a checked claim rather
+  than an assertion in a document.
+
+----------------------------------------------------------------------
+
+This product includes jsQR.
+
+  jsqr.min.js
+  Copyright (c) Cosmo Wolfe (https://github.com/cozmo/jsQR)
+  Licensed under the Apache License, Version 2.0.
+  https://www.apache.org/licenses/LICENSE-2.0
+
+  Used for: decoding a QR code from camera frames on browsers that have
+  no native BarcodeDetector. The page loads it only when that happens.
+
+  ⚠ The file is the minified copy this wallet ships. It carries
+  no header of its own, so its exact upstream version is not recorded.
+
+----------------------------------------------------------------------
+
+Everything else in this repository was written for this project.
+
+----------------------------------------------------------------------
+Provenance
+----------------------------------------------------------------------
+
+    pharlap2-codebase.tar.gz  (Phar Lap 2's source at its commit 419157f,
+                               the wallet this one is copied from)
+    SHA-256  07b90a83bbb54b4ac3a0908962dc41ef94a6722a38dc5b5a99e8b3be5a5621f0
+
+    Timestamped on the BSV blockchain by a two-transaction genesis mint,
+    made with Phar Lap 2 - All Rights Reserved, unencrypted, authored
+    by sun-dive:
+      TX1  f8d3d66a65ea8fc2259a65261a873c86b8863b127df5c0acdda0f6874db33bd6
+      TX2  21bbfe865a085ea3a62ea781514d3d6f7b1ad51eb7a7b5aa386b72024e8daf39
+
+    Anyone can hash the archive pulled from chain and match the SHA-256
+    above. The authoritative record is Phar Lap 2's repository plus the
+    transactions above.

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+
+# ⚠⚠ TEST DATA STAYS LOCAL. The vectors come from this wallet's own code, openssl, mainnet and the
+#   BIPs' own examples (tools/gen-*.mjs makes most of them), and several are large. Each suite SKIPS
+#   loudly when its vectors are absent rather than quietly passing.
+test/*-vectors.json
