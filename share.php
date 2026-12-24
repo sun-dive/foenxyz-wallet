@@ -19,9 +19,9 @@ if ($txid === '' && isset($_GET['c'])) $txid = strtolower($_GET['c']);
 $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/'); // the directory this copy is served from ('' at the root)
 if (!preg_match('/^[0-9a-f]{64}$/', $txid)) { header('Location: ' . $dir . '/'); exit; }
 
-$base  = 'https://smartnfts.com' . $dir;
-$title = 'SMART NFTs — content you own that pays you as it spreads';
-$desc  = 'Publish content as a Smart NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV.';
+$base  = 'https://wallet.foen.xyz' . $dir;
+$title = 'foenxyz — content you own that pays you as it spreads';
+$desc  = 'Publish content as a foenxyz NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV.';
 $image = $base . '/brand/og-banner.jpg';
 $haveCover = false;
 
@@ -42,7 +42,7 @@ header('Content-Type: text/html; charset=UTF-8');
 <html lang="en"><head><meta charset="UTF-8">
 <title><?= e($title) ?></title>
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="SMART NFTs" />
+<meta property="og:site_name" content="foenxyz" />
 <meta property="og:title" content="<?= e($title) ?>" />
 <meta property="og:description" content="<?= e($desc) ?>" />
 <meta property="og:url" content="<?= e($base . '/c/' . $txid) ?>" />

@@ -114,7 +114,7 @@ try {
   await go(at('g', 'none', 'c'))
   ok(await walletShown(), 'the wallet opens')
   const s1 = await shown()
-  ok(s1.version === `Smart NFTs · v${VERSION}` && !s1.message, `the version reads v${VERSION}, and no message (${JSON.stringify(s1)})`)
+  ok(s1.version === `foenxyz · v${VERSION}` && !s1.message, `the version reads v${VERSION}, and no message (${JSON.stringify(s1)})`)
   const scripts = [...requested].filter(p => /\.m?js$/.test(p))
   const unlisted = scripts.filter(p => !listed.has(p) && !classic.includes(p))
   ok(unlisted.length === 0, `every script the browser asked for is named (not named: ${unlisted.join(', ')})`)
@@ -147,7 +147,7 @@ try {
       for (let i = 0; i < 200 && reports.length === before; i++) await sleep(100)
       ff.kill(); await sleep(500); await rm(dir, { recursive: true, force: true })
       const [, version = '', message = ''] = (reports[before] ?? 'no report||').split('|')
-      if (kind === 'g') ok(version === `Smart NFTs · v${VERSION}` && message === 'false', `genuine: the app runs, no message (${reports[before] ?? 'no report'})`)
+      if (kind === 'g') ok(version === `foenxyz · v${VERSION}` && message === 'false', `genuine: the app runs, no message (${reports[before] ?? 'no report'})`)
       else ok(version === '' && message === 'true', `${cache}: refused, and the message shows (${reports[before] ?? 'no report'})`)
     }
   }

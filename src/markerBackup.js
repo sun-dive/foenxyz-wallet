@@ -153,7 +153,7 @@ export function markerBackupFileName(address, handle = '', when = new Date()) {
   const safe = handle.replace(/^@+/, '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 40)
   const two = (n) => String(n).padStart(2, '0')
   const stamp = `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}_${two(when.getHours())}${two(when.getMinutes())}`
-  return `${safe === '' ? '' : safe + '-'}smartnfts-token-backup-${address.slice(0, 8)}_${stamp}.json`
+  return `${safe === '' ? '' : safe + '-'}foenxyz-token-backup-${address.slice(0, 8)}_${stamp}.json`
 }
 
 export function markerTxIds(b) {

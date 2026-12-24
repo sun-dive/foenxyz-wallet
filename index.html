@@ -2,27 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-lFbhudH42kVVUVpr+gDnrxiKi8YHZCXZiNuA2AcvEIc='">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-r45r1l1vPfW+7LFDt4U6qhrtRQY/xhTyAMqngoGMjqQ='">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="./brand/bitcoin-sv.svg" />
   <meta name="theme-color" content="#eab300" />
-  <title>SMART NFTs — wallet</title>
-  <meta name="description" content="Content you own that pays you as it spreads. Publish content as a Smart NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV." />
+  <title>foenxyz — wallet</title>
+  <meta name="description" content="Content you own that pays you as it spreads. Publish content as a foenxyz NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV." />
 
   <!-- Open Graph / social link previews -->
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="SMART NFTs" />
-  <meta property="og:title" content="SMART NFTs — content you own that pays you as it spreads" />
-  <meta property="og:description" content="Publish content as a Smart NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV." />
-  <meta property="og:url" content="https://smartnfts.com/" />
-  <meta property="og:image" content="https://smartnfts.com/brand/og-banner.jpg" />
+  <meta property="og:site_name" content="foenxyz" />
+  <meta property="og:title" content="foenxyz — content you own that pays you as it spreads" />
+  <meta property="og:description" content="Publish content as a foenxyz NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV." />
+  <meta property="og:url" content="https://wallet.foen.xyz/" />
+  <meta property="og:image" content="https://wallet.foen.xyz/brand/og-banner.jpg" />
   <meta property="og:image:width" content="1344" />
   <meta property="og:image:height" content="768" />
-  <meta property="og:image:alt" content="SMART NFTs — content you own that pays you as it spreads" />
+  <meta property="og:image:alt" content="foenxyz — content you own that pays you as it spreads" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SMART NFTs — content you own that pays you as it spreads" />
-  <meta name="twitter:description" content="Publish content as a Smart NFT buyers truly own — self-replicating, with royalties enforced on-chain." />
-  <meta name="twitter:image" content="https://smartnfts.com/brand/og-banner.jpg" />
+  <meta name="twitter:title" content="foenxyz — content you own that pays you as it spreads" />
+  <meta name="twitter:description" content="Publish content as a foenxyz NFT buyers truly own — self-replicating, with royalties enforced on-chain." />
+  <meta name="twitter:image" content="https://wallet.foen.xyz/brand/og-banner.jpg" />
   <style>
     :root { --bg:#0e1116; --card:#171c24; --line:#2a3340; --fg:#e6edf3; --muted:#8b98a8; --accent:#3fb950; --accent2:#388bfd; --err:#f85149; }
     * { box-sizing: border-box; }
@@ -484,11 +484,11 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>SMART NFTs <small>powered by <span title="Peer-to-peer · Hashing · Algorithm · Replication · Ledger · Authentication · Protocol">PHAR LAP 2</span></small></h1>
+    <h1>foenxyz <small>powered by <span title="Peer-to-peer · Hashing · Algorithm · Replication · Ledger · Authentication · Protocol">PHAR LAP 2</span></small></h1>
 
     <div id="status" class="status">Loading…</div>
     <div id="startFailed" class="status error" hidden>
-      <strong>Smart NFTs couldn't start</strong><br>
+      <strong>foenxyz couldn't start</strong><br>
       Some of this page's files couldn't be loaded, or didn't match the version it was published with, so your browser didn't run them. Nothing was done with your wallet.<br>
       Please reload the page. This can happen for a few seconds while the site is being updated. If it keeps happening, don't use the wallet on this page.
     </div>
@@ -863,7 +863,7 @@
     <div class="card">
       <label>Recipient public key (for Send)</label>
       <input id="sendPubKey" placeholder="recipient's 33-byte pubkey hex (02… / 03…)" data-scan="pubkey" />
-      <p class="wallet-warn">⚠️ Only send to another <b>smartnfts.com</b> / Phar Lap-compatible wallet. NFTs and editions are PushDrop covenant tokens — an ordinary BSV wallet won't recognize one, and the item could be <b>unrecoverable</b>.</p>
+      <p class="wallet-warn">⚠️ Only send to another <b>wallet.foen.xyz</b> / Phar Lap-compatible wallet. NFTs and editions are PushDrop covenant tokens — an ordinary BSV wallet won't recognize one, and the item could be <b>unrecoverable</b>.</p>
       <div class="row" style="margin:10px 0"><button id="btnIncoming" class="secondary">Check incoming / recover</button></div>
       <div class="nft-toolbar">
         <button id="btnSales" class="secondary" type="button" style="margin-right:auto">📊 Sales</button>
@@ -947,7 +947,7 @@
     <section class="tabpanel" id="tab-help" role="tabpanel">
     <div class="card help">
       <div class="help-backup">🔑 <b>First, back up your wallet.</b> Open <b>Wallet → 🔑 Backup and restore</b>, reveal your <b>12-word seed phrase</b>, and write it down somewhere safe and private. It’s the only way to restore your wallet and funds on another device or after clearing your browser — and anyone who has it controls your wallet, so never share it.</div>
-      <h3>What is SMART NFTs?</h3>
+      <h3>What is the foenxyz wallet?</h3>
       <p>A self-custodial wallet for <b>publishing content as collectible editions on Bitcoin SV</b>. You publish
       something once; anyone with your link can buy their own copy in a single click. The rules — your publisher
       fee and the resale split — are enforced by the network itself. There's no account and no server: your
@@ -1099,7 +1099,7 @@
         <img src="./brand/powered-by-whatsonchain-white.svg" alt="Powered by WhatsOnChain" class="woc-badge" />
       </a>
       <a class="bb-badge" href="https://bananablocks.com" target="_blank" rel="noopener" aria-label="Powered by BananaBlocks">Powered by <img src="./brand/bananablocks-logo.png" alt="" class="bb-logo" /> <span class="bb-word">BananaBlocks</span></a>
-      <div style="margin-top:8px">SMART NFTs is experimental — use small amounts. · powered by PHAR LAP 2</div>
+      <div style="margin-top:8px">foenxyz is experimental — use small amounts. · powered by PHAR LAP 2</div>
       <div id="appVersion" class="app-version muted"></div>
     </footer>
   </div>
@@ -1108,7 +1108,7 @@
     <div class="cv-ambient" aria-hidden="true"></div>
     <div class="cview-box">
       <header class="cv-top">
-        <div class="cv-brand"><span class="cv-brand-mark">⚡</span> SMART NFTs</div>
+        <div class="cv-brand"><span class="cv-brand-mark">⚡</span> foenxyz</div>
         <button id="cvWallet" class="cv-ghost">Open wallet</button>
       </header>
 
@@ -1184,7 +1184,7 @@
           <img src="./brand/powered-by-whatsonchain-white.svg" alt="Powered by WhatsOnChain" class="woc-badge" />
         </a>
         <a class="bb-badge" href="https://bananablocks.com" target="_blank" rel="noopener" aria-label="Powered by BananaBlocks">Powered by <img src="./brand/bananablocks-logo.png" alt="" class="bb-logo" /> <span class="bb-word">BananaBlocks</span></a>
-        <div style="margin-top:8px">SMART NFTs is experimental — use small amounts. · powered by PHAR LAP 2</div>
+        <div style="margin-top:8px">foenxyz is experimental — use small amounts. · powered by PHAR LAP 2</div>
       </footer>
     </div>
   </div>
@@ -1244,7 +1244,7 @@
       "./impl/js/transaction.mjs": "sha384-7AitUFjvfbaiN3fdHseeTX7nq5KUGJJsKfm6o0gGqjm783iiK89CJKyTczurT3s/",
       "./src/airgap.js": "sha384-rjX8vMqkjaQiirVTvZvaF0tRWEIAIAVXmQPi7/3XlVpAicTRO0ViTaUSyEyPbAPd",
       "./src/album.js": "sha384-wb8BZqlKk6u5r+6aDx/wqmtof2+ywU7J8QRTqrye9vXhdyNs95EsTnz9cg9EyOSb",
-      "./src/app.js": "sha384-V4GfDrNmjiHdUiDIzK64btkNHg2wsGQYc/NM506CgpEtzdn7GTo0uVwHew/Hbr6c",
+      "./src/app.js": "sha384-gPxMwT4j2/UpcFoN0qXTxPOVCbOM4JbGfjmkrKugwwDwtKD0/aAcVPdyRbY0cvNZ",
       "./src/bmc.js": "sha384-CbLkBbchKsTujiuqwFcUt3lxFrU5WSbMhftFOzWPEfGVQ/X4xrVT0Bt2lWzVGmrl",
       "./src/bmf.js": "sha384-dYWykwlVSpNv53oyF9Au8P3skweMlAB0mkvDYrLediH7M1M4FKH6gCjSb3peTVDP",
       "./src/broadcast.js": "sha384-3RlR74JDaz1lD151SYF7TShzL++P6ZEvf3hSl7VBlrELyRSxy7ngjJoUDOd+9JSK",
@@ -1264,7 +1264,7 @@
       "./src/id3.js": "sha384-M2ACICavnBLqUHzi5dqiyg2P7IHwAz3vEaz3RIbMCTyYzw06HJah8LLqTXG0b5yG",
       "./src/keystore.js": "sha384-htAWy/GSiZQA/U6s0M8aC8LDxeaLlnuc+2nIp5tNKYYIL11r4quXiPUJbDZpb/Vk",
       "./src/lyrics.js": "sha384-MNBHmyqC8yGWS+1BGT5ZmZe9f3Zfzqjwy0kiApCz/VM0fYzuJJ88MDj6Mj1kPmei",
-      "./src/markerBackup.js": "sha384-HZc2gfVkh+a2xzkTklcXIKVavU8dDKpv7q4jlSX7Pl5u69Fz/u0dwEvsrOfjL4Ql",
+      "./src/markerBackup.js": "sha384-xzGBGrLT2M61uftM/N5DVB2KJkoTUKDqOCTLiwR/ZR6TGc8hI3tYJck7DdGacai2",
       "./src/messageBuilder.js": "sha384-okxj6R42GN7IRd3hfHVMGNr9UAWZlDcm6TprzJleGirGANOcaGcHw1GXJCLtqr+9",
       "./src/messageCodec.js": "sha384-DZN7ZiMJDa0pdZHud3mlmCw6aoJpHEYailtQOzE1W6Ko2u1i9L5MrXB6uYKnGPe9",
       "./src/mockup.js": "sha384-dsLJ/GAmuQvcphJW/YHeumPOlFppyJ+PEbjoitJRlpqec5OO1KTW1mJrEbqUX+Wt",
@@ -1332,7 +1332,7 @@
   <link rel="modulepreload" href="./src/id3.js" integrity="sha384-M2ACICavnBLqUHzi5dqiyg2P7IHwAz3vEaz3RIbMCTyYzw06HJah8LLqTXG0b5yG">
   <link rel="modulepreload" href="./src/keystore.js" integrity="sha384-htAWy/GSiZQA/U6s0M8aC8LDxeaLlnuc+2nIp5tNKYYIL11r4quXiPUJbDZpb/Vk">
   <link rel="modulepreload" href="./src/lyrics.js" integrity="sha384-MNBHmyqC8yGWS+1BGT5ZmZe9f3Zfzqjwy0kiApCz/VM0fYzuJJ88MDj6Mj1kPmei">
-  <link rel="modulepreload" href="./src/markerBackup.js" integrity="sha384-HZc2gfVkh+a2xzkTklcXIKVavU8dDKpv7q4jlSX7Pl5u69Fz/u0dwEvsrOfjL4Ql">
+  <link rel="modulepreload" href="./src/markerBackup.js" integrity="sha384-xzGBGrLT2M61uftM/N5DVB2KJkoTUKDqOCTLiwR/ZR6TGc8hI3tYJck7DdGacai2">
   <link rel="modulepreload" href="./src/messageBuilder.js" integrity="sha384-okxj6R42GN7IRd3hfHVMGNr9UAWZlDcm6TprzJleGirGANOcaGcHw1GXJCLtqr+9">
   <link rel="modulepreload" href="./src/messageCodec.js" integrity="sha384-DZN7ZiMJDa0pdZHud3mlmCw6aoJpHEYailtQOzE1W6Ko2u1i9L5MrXB6uYKnGPe9">
   <link rel="modulepreload" href="./src/mockup.js" integrity="sha384-dsLJ/GAmuQvcphJW/YHeumPOlFppyJ+PEbjoitJRlpqec5OO1KTW1mJrEbqUX+Wt">
@@ -1362,7 +1362,7 @@
   <link rel="modulepreload" href="./vendor/noble-hashes/pbkdf2.js" integrity="sha384-WO4WbsYHGdJIcIXS/DJ+onOMytASrP5MvrN1GxVSH1X6agi0co4mv/3M0ddU3KSR">
   <link rel="modulepreload" href="./vendor/noble-hashes/sha2.js" integrity="sha384-YXgpTrphhgj/WMtfF9PcPZQOE57vqATkv4wTjdFflOBTMR5ro2T6S/MkCc9vVH5q">
   <link rel="modulepreload" href="./vendor/noble-hashes/utils.js" integrity="sha384-YFMR8BWPimRHARZs0bAtgjKOWPQL0ND/lZk6QwHVzhzx71FWSqzQb1ToPgVtqapB">
-  <script type="module" src="./src/app.js" integrity="sha384-V4GfDrNmjiHdUiDIzK64btkNHg2wsGQYc/NM506CgpEtzdn7GTo0uVwHew/Hbr6c"></script>
+  <script type="module" src="./src/app.js" integrity="sha384-gPxMwT4j2/UpcFoN0qXTxPOVCbOM4JbGfjmkrKugwwDwtKD0/aAcVPdyRbY0cvNZ"></script>
   <script src="./src/startcheck.js" integrity="sha384-6JoX8USB9TaeIj9bC+MU35L+p2R8+ovUHt1VIaQ4pZMRY3PaA/alyFU2y8c/uKYj"></script>
 </body>
 </html>

@@ -1559,7 +1559,7 @@ async function onAirgapExport() {
         summary: `Transfer edition of “${name}” (${short(t.txId, 6)}:${t.outputIndex}) to ${short(recipient, 8)}; ${bond.toLocaleString()}-sat bond rides forward.`,
       })
     }
-    downloadText(`smartnfts-${action}-${t.txId.slice(0, 8)}.airgap-request.json`, encodeAirgapRequest(req), 'application/json')
+    downloadText(`foenxyz-${action}-${t.txId.slice(0, 8)}.airgap-request.json`, encodeAirgapRequest(req), 'application/json')
     setStatus(`✅ Exported ${action} request. Move the file to your offline machine and sign it there (step 2).`, 'ok')
   } catch (e) {
     setStatus(`Export failed: ${(e).message}`, 'error')
@@ -1590,7 +1590,7 @@ async function onAirgapSign() {
   setStatus('Signing offline…')
   try {
     const { txId, rawTx } = await signAirgapRequest(pendingSignReq, k)
-    downloadText(`smartnfts-signed-${txId.slice(0, 8)}.txt`, rawTx)
+    downloadText(`foenxyz-signed-${txId.slice(0, 8)}.txt`, rawTx)
     setStatusHtml(`✅ Signed (tx ${idChip(txId)}). Move the signed file to your online machine and broadcast it (step 3).`, 'ok')
   } catch (e) {
     setStatus(`Sign failed: ${(e).message}`, 'error')
@@ -1744,7 +1744,7 @@ async function onSendBsvExport() {
       ...form, funding: await Promise.all(funding.map(async f => ({ ...f, sourceTx: await provider.getSourceTransaction(f.utxo.txId) }))),
       summary: `Send ${dry.sentSats.toLocaleString()} sats to ${form.toAddress}${form.sendMax ? ' (entire balance, minus fee)' : ''}.`,
     })
-    downloadText(`smartnfts-payment-${dry.txId.slice(0, 8)}.airgap-request.json`, encodeAirgapRequest(req), 'application/json')
+    downloadText(`foenxyz-payment-${dry.txId.slice(0, 8)}.airgap-request.json`, encodeAirgapRequest(req), 'application/json')
     setStatus(`✅ Exported payment request (${dry.sentSats.toLocaleString()} sats). Sign it on your offline machine (⚙ Advanced → 🔌 Offline signing, step 2), then broadcast (step 3).`, 'ok')
   } catch (e) {
     setStatus(`Export failed: ${(e).message}`, 'error')
@@ -4630,7 +4630,7 @@ async function loadCollection(tx1Ref, holderPubKeyHint, opts = {}) {
     if (ff) { hasContentFile = true; contentMime = ff.fields.mimeType }
     if (template != null && storefront != null) break
   }
-  if (!template) throw new Error('not a SMART NFTs collection (no template output in TX1)')
+  if (!template) throw new Error('not a foenxyz collection (no template output in TX1)')
   if (opts.light) hasContentFile = template.fileHash != null
   const rules = decodeTokenRules(template.tokenRules)
   let fees = null
@@ -5725,7 +5725,7 @@ function initTabs() {
 
 async function init() {
   store = new PharLapStore()
-  const ver = $('appVersion'); if (ver != null) ver.textContent = `Smart NFTs · v${APP_VERSION}`
+  const ver = $('appVersion'); if (ver != null) ver.textContent = `foenxyz · v${APP_VERSION}`
   await importPharLap1Watch()
   const watch = localStorage.getItem(WATCH_KEY)
   let loaded = null

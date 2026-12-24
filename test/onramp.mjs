@@ -52,7 +52,7 @@ eq(read('aff=%3Cscript%3E&affcn=a%20b'), { changenow: null, simpleswap: null }, 
 
 // codes put on a link being shared, and on a gift link
 eq(O.codeParams({ changenow: 'a1b2c3d4e5f6', simpleswap: null }), { affcn: 'a1b2c3d4e5f6' }, 'only the codes there are')
-const base = 'https://smartnfts.com/c/' + 'ab'.repeat(32) + '#h=02cd&g=L1voucher'
+const base = 'https://wallet.foen.xyz/c/' + 'ab'.repeat(32) + '#h=02cd&g=L1voucher'
 eq(O.withCodes(base, { changenow: null, simpleswap: null }), base, 'no codes: the link unchanged')
 const shared = O.withCodes(base, { changenow: 'a1b2c3d4e5f6', simpleswap: 'efe9f9694b4f' })
 eq(shared, base + '&affcn=a1b2c3d4e5f6&aff=efe9f9694b4f', 'both codes added')
