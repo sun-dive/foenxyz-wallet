@@ -139,7 +139,7 @@ Decode image bytes to something drawable, by MIME type.
 ⚠ `createImageBitmap` REJECTS an image/svg+xml blob in Chrome — an SVG has to go through `<img>`, which
 does accept a blob: URL. Everything raster stays on createImageBitmap (faster, and off the main thread).
 ⇒ Without the SVG branch an SVG cover fell into the caller's catch and negative-cached, which is why SVG
-covers showed the 🎴 placeholder in My NFTs while raster covers rendered.
+covers showed the 🎴 placeholder in My pets while raster covers rendered.
 
 ## decodeSvg
 

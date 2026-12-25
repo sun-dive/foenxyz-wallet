@@ -2406,7 +2406,7 @@ a packed album is a music release
 function renderTokens(skipWarm = false): void
 ```
 
-My NFTs: foenxyz eggs and birds in a section of their own above the collections, which show as before
+My pets: foenxyz eggs and birds in a section of their own above the collections, which show as before
 (renderCollections). The collection code never sees a foenxyz token, so none is fetched or asked about as a
 collection. Before the cards are drawn, proofs kept in this browser are read (fxRecall); after, the walks run behind
 (refreshFoenxyzWalks), and the families' owners' names and pictures are looked up, as a collection's publisher's are.
@@ -2452,7 +2452,7 @@ async function refreshFoenxyzClock(birds: StoredToken[]): Promise<void>
 ```
 
 Reads the network's time and each egg's block through the provider (BananaBlocks first, then WoC, every call in the
-one queue), and draws My NFTs again when either is new.
+one queue), and draws My pets again when either is new.
 
 ## fxWalks
 
@@ -2469,7 +2469,7 @@ record changed to show a state its token does not have on chain is not proved.
   (`fxw:fxproved:<first egg>`), so the launch's first egg starts afresh. A walk stops at the first kept outpoint
   (`fxKnown`): a token whose history is already proved costs only its own new steps.
 - A spent outpoint stays kept: its history is still proved, and a token that moved on walks back to it.
-- A walk not proved, waiting for a block, or unread runs again after 10 minutes at most (FX_WALK_AGAIN), when My NFTs
+- A walk not proved, waiting for a block, or unread runs again after 10 minutes at most (FX_WALK_AGAIN), when My pets
   is next drawn. Nothing polls.
 
 ## fxWalkDeps
@@ -2554,7 +2554,7 @@ One run at a time:
 2. each card that needs a walk, one at a time. The store is read again after each, so a token added meanwhile is
    walked too.
 
-My NFTs is drawn again after each.
+My pets is drawn again after each.
 
 ## fxWalkLine
 
@@ -2743,7 +2743,7 @@ async function onFoenxyzSpend(t: StoredToken, spend: string, opts: { to?: string
 ```
 
 A card's button: the spend asked for, through `spendFoenxyz` (the wallet's coins, its confirm, its broadcast), as
-BRC-226's buttons send theirs. A transfer goes to the key typed above My NFTs, or to `opts.to` with its own confirm
+BRC-226's buttons send theirs. A transfer goes to the key typed above My pets, or to `opts.to` with its own confirm
 `opts.ask`; a price and a burst's fee and reward are asked for. No spend carries a cover note: a replica's new egg is
 kept with the note the egg shows (`fxEchoNote`), read before the spend, for this wallet's own display. A spend that waits (a hatch, an advance, a burst) states the network's time when it is sent, less a
 second, the time a spend can state and be final at once, so its clock starts when it is sent; a hatch brings the
@@ -2814,7 +2814,7 @@ async function onFxClaimGift(t: StoredToken, giftWif: string): Promise<void>
 
 🎁 Claim, on a gift link's card, as a collection's gift is claimed: its confirm says what the walk found (`fxWalkSays`);
 a wallet not yet backed up shows its seed phrase first, gated; then the claim, paid by the link alone
-(`claimFoenxyzGift`), which carries no note; the new token kept in My NFTs with the note the egg shows (`fxEchoNote`).
+(`claimFoenxyzGift`), which carries no note; the new token kept in My pets with the note the egg shows (`fxEchoNote`).
 The claim follows the token from the card's output to its latest (`fxTip`) as it is built, since writing the seed down
 can take minutes and other links from the same egg may be claimed meanwhile.
 
@@ -2919,7 +2919,7 @@ tile in the grid (`fxGroups`); every other token has its own.
 function renderCollections(host: HTMLElement, active: StoredToken[], skipWarm: boolean, others: boolean): void
 ```
 
-The collections held, as My NFTs has always shown them. With `others` (foenxyz tokens shown above), no collections
+The collections held, as My pets has always shown them. With `others` (foenxyz tokens shown above), no collections
 says nothing rather than "No NFTs yet".
 
 At `const groups = new Map()`:
@@ -4850,7 +4850,7 @@ Deliberate re-purchase escape hatch (shown only once you own a copy): a confirm,
 At `const listParam = new URLSearchParams(location.hash.replace(/^#/, '')).get('list')`:
 
 "List your NFT here" deep link (#list=<pubkey>): pre-fill the onboard target and send the publisher to
-My NFTs to pick a collection to send a copy of.
+My pets to pick a collection to send a copy of.
 
 At `const route = parseHashRoute()`:
 

@@ -1,6 +1,6 @@
 // © 2026 sun-dive — Business Source License 1.1 (see LICENSE).
 /**
- * foenxyz eggs and birds in My NFTs, in a real browser. Each token the wallet holds shows in a section of its own, above
+ * foenxyz eggs and birds in My pets, in a real browser. Each token the wallet holds shows in a section of its own, above
  * the collections: what it is, its fees or its price, a strip of its traits, and when each spend that waits opens, read
  * against the network's time (the median of the last 11 blocks). Copies of one egg share one card, as a collection's
  * copies do: closed at first, a row for each copy with its own buttons, open still when the wallet draws again. Gift
@@ -707,9 +707,9 @@ try {
   const b11 = bought11 && F.parseFoenxyzScript(bought11.outputs[0].script)
   const p2pkh = (pub) => '76a914' + createHash('ripemd160').update(createHash('sha256').update(pub).digest()).digest('hex') + '88ac'
   ok(b11 != null && toHex(b11.holder) === toHex(walletKey) && b11.price === 0 && bought11.outputs[1].value === 5000 && toHex(bought11.outputs[1].script) === p2pkh(seller.publicKey()) &&
-     toHex(Uint8Array.from(bought11.inputs[0].txid).reverse()) === sale.txId && await isHeld(bought11.txid(), 0) && /^✅ Bought: your phoenix is in My NFTs\. Tx /.test(await statusNow()) &&
+     toHex(Uint8Array.from(bought11.inputs[0].txid).reverse()) === sale.txId && await isHeld(bought11.txid(), 0) && /^✅ Bought: your phoenix is in My pets\. Tx /.test(await statusNow()) &&
      await ev("document.getElementById('tokenModal').style.display") === 'none',
-     `★★★ Buy: the phoenix this wallet's, off sale; the 5,000 sats to its seller; kept in My NFTs (${await statusNow()})`)
+     `★★★ Buy: the phoenix this wallet's, off sale; the 5,000 sats to its seller; kept in My pets (${await statusNow()})`)
   const ask11 = dialogs.slice(said11)[0]?.message ?? ''
   ok(/^Buy this phoenix for 5,000 sats\?/.test(ask11) && /⚠ It is NOT proved back to the first egg: .*spends no foenxyz token/.test(ask11) && /This spends [\d,]+ sats from your wallet: the price and the network fee\./.test(ask11),
      "★ its confirm says what the walk found before anything is paid")
@@ -972,7 +972,7 @@ try {
      spentFrom(e15.tx, 0) === `${eggTx15.txid()}:0` && spentFrom(e15.tx, 1) === `${fund15.txid()}:0` &&
      toHex(e15.tx.outputs[e15.tx.outputs.length - 1].script) === walletLock && await isHeld(e15.tx.txid(), 1) &&
      await ev("document.getElementById('tokenModal').style.display") === 'none',
-     `★★★ 🎁 Claim: a copy of the giver's egg, paid by the link's coin alone, the copy and the change this wallet's, kept in My NFTs (${e15.status})`)
+     `★★★ 🎁 Claim: a copy of the giver's egg, paid by the link's coin alone, the copy and the change this wallet's, kept in My pets (${e15.status})`)
   unspent.delete(hashOf(eggVoucher.lockingScript()))
   sent15 = broadcasts.length
   await go(eggLink15(2)); await walletShown()
@@ -998,7 +998,7 @@ try {
   const bb15 = b15.tx && F.parseFoenxyzScript(b15.tx.outputs[0].script)
   ok(b15.status === '✅ Your phoenix is in your wallet.' && bb15 != null && toHex(bb15.holder) === toHex(walletKey) && spentFrom(b15.tx, 0) === `${gaveBird.txId}:0` &&
      spentFrom(b15.tx, 1) === `${gaveBird.txId}:1` && b15.tx.inputs.length === 2 && await isHeld(b15.tx.txid(), 0),
-     `★★★ 🎁 Claim: the bird this wallet's, paid by the sats its notice brought, kept in My NFTs (${b15.status})`)
+     `★★★ 🎁 Claim: the bird this wallet's, paid by the sats its notice brought, kept in My pets (${b15.status})`)
   spentBy.set(`${gaveBird.txId}:0`, b15.tx?.txid() ?? '')
   raw.set(b15.tx?.txid() ?? '', b15.tx?.hex() ?? '')
   await go(birdLink15(4)); await walletShown()
@@ -1188,5 +1188,5 @@ try {
 } catch (e) {
   fail++; console.log('  ✗ ' + e.message)
 }
-console.log(`\n${fail === 0 ? '✅' : '⚠'}  ${pass} passed · ${fail} failed   [foenxyz in My NFTs · in a browser${SHOTS ? `; pictures in ${SHOTS}` : ''}]`)
+console.log(`\n${fail === 0 ? '✅' : '⚠'}  ${pass} passed · ${fail} failed   [foenxyz in My pets · in a browser${SHOTS ? `; pictures in ${SHOTS}` : ''}]`)
 await done(fail === 0 ? 0 : 1)

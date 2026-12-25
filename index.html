@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-w7Cf85TtLNA1YGHwAHhoFm2Zan81AgRU7nfaTMeYDfU='">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-/eEyKghRzaNI0s22henrD2SlXW5B9/E7yp2lLslFwBk='">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="./brand/bitcoin-sv.svg" />
   <meta name="theme-color" content="#eab300" />
@@ -390,7 +390,7 @@
     .qr-fund { width:160px; margin-top:8px; }
     /* Gift links modal */
     .gift-modal-box { max-width:580px; width:92vw; }
-    /* ✉ compose overlay (message someone without leaving My NFTs) */
+    /* ✉ compose overlay (message someone without leaving My pets) */
     .compose-box { max-width:460px; width:92vw; }
     .compose-to { margin-bottom:10px; font-size:13px; }
     .compose-text { width:100%; box-sizing:border-box; resize:vertical; }
@@ -506,7 +506,7 @@
            The #tab-mint panel below is kept in the DOM so btnMint wiring stays intact — re-add this
            button to surface it again. -->
       <button class="tab" data-tab="editions" role="tab" data-needs-key>Publish</button>
-      <button class="tab" data-tab="tokens" role="tab">My NFTs</button>
+      <button class="tab" data-tab="tokens" role="tab">My pets</button>
       <button class="tab" data-tab="sales" role="tab">Sales</button>
       <button class="tab" data-tab="discussions" role="tab">Threads</button>
       <button class="tab" data-tab="messages" role="tab" data-needs-key>DMs</button>
@@ -524,7 +524,7 @@
            on the .home-art (background-size:cover is already applied) — or swap in an <img>. -->
       <div class="home-grid">
         <button class="home-card" data-goto="wallet">
-          <div class="home-art" style="background-image:url(./brand/home/wallet.jpg)"></div>
+          <div class="home-art" style="background-image:url(./brand/home/wallet.webp)"></div>
           <div class="home-card-body"><h3>Wallet</h3><p>Your keys &amp; balance. Back up once, restore anywhere.</p></div>
         </button>
         <button class="home-card" data-goto="editions">
@@ -532,8 +532,8 @@
           <div class="home-card-body"><h3>Publish</h3><p>Turn your content into editions anyone can buy.</p></div>
         </button>
         <button class="home-card" data-goto="tokens">
-          <div class="home-art" style="background-image:url(./brand/home/nfts.jpg)"></div>
-          <div class="home-card-body"><h3>My NFTs</h3><p>Your collection — share a sales page, transfer, or view.</p></div>
+          <div class="home-art" style="background-image:url(./brand/home/pets.webp)"></div>
+          <div class="home-card-body"><h3>My pets</h3><p>Your eggs and birds — share a sales page, transfer, or view.</p></div>
         </button>
         <button class="home-card" data-goto="sales">
           <div class="home-art" style="background-image:url(./brand/home/sales.jpg)"></div>
@@ -738,7 +738,7 @@
       <details id="advFoenxyz" class="adv-airgap" style="margin-top:12px" data-needs-key>
         <summary>🔥 foenxyz</summary>
         <p class="muted" style="font-size:12px;margin:8px 0 12px">
-          An egg anyone holds is replicated by its outpoint, and shows in My NFTs.
+          An egg anyone holds is replicated by its outpoint, and shows in My pets.
         </p>
         <label style="margin-top:10px">An egg to replicate (txid:output)</label>
         <div class="grid2">
@@ -938,7 +938,7 @@
 
     <section class="tabpanel" id="tab-updates" role="tabpanel">
     <div class="card">
-      <p class="muted" style="font-size:13px;margin:0 0 10px">📣 Public announcements from the publishers of collections you hold. <b>Pulled on demand</b> — nothing is pushed to you, and you stay anonymous to the publisher. (To <i>send</i> announcements, open a collection you published in <b>My NFTs</b> and use <b>📣 Broadcast</b>.)</p>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">📣 Public announcements from the publishers of collections you hold. <b>Pulled on demand</b> — nothing is pushed to you, and you stay anonymous to the publisher. (To <i>send</i> announcements, open a collection you published in <b>My pets</b> and use <b>📣 Broadcast</b>.)</p>
       <div class="row"><button id="btnCheckUpdates">Check for updates</button></div>
       <div id="updatesFeed" style="margin-top:12px"></div>
     </div>
@@ -958,7 +958,7 @@
         <li><b>Back up your wallet.</b> In <b>Wallet → 🔑 Backup and restore</b>, reveal your <b>12-word seed phrase</b> and write it down somewhere safe — it restores everything on any device. (A raw <b>WIF</b> is also shown as an equivalent backup.)</li>
         <li><b>Add a little BSV.</b> Send a small amount to your address (shown in <b>Wallet</b>) — you need it to publish and to buy.</li>
         <li><b>Publish an edition.</b> In <b>Publish</b>, set a name, cover, description, an optional file, and a price model, then mint.</li>
-        <li><b>Share it.</b> Your edition appears in <b>My NFTs</b> — click <b>Sales page</b> to open its public link, then <b>Share</b> it anywhere.</li>
+        <li><b>Share it.</b> Your edition appears in <b>My pets</b> — click <b>Sales page</b> to open its public link, then <b>Share</b> it anywhere.</li>
         <li><b>Get paid.</b> Anyone who opens the link presses <b>Get a copy</b> and owns one instantly; you (the publisher) and the current holder are paid automatically, on-chain.</li>
       </ol>
 
@@ -992,10 +992,10 @@
         <li>Pick a <b>pricing model</b>: <b>Fixed fees</b> (flat publisher + holder fee in sats, min 1 each), or <b>Percentage</b> (publisher takes a % of a reseller-set price).</li>
         <li>Set the <b>bond per edition</b> — a small refundable deposit (default 2100 sats) that rides with each copy and is reclaimable by burning. Gives every copy a price floor; pick a low bond for free drops, higher for premium.</li>
         <li>Set how many <b>editions to mint now</b>, and optionally <b>embed a file</b> — tick <b>Encrypt</b> to make it holders-only.</li>
-        <li>Click <b>Mint edition collection</b> (needs a little BSV). Your new editions appear in <b>My NFTs</b>.</li>
+        <li>Click <b>Mint edition collection</b> (needs a little BSV). Your new editions appear in <b>My pets</b>.</li>
       </ol>
 
-      <h4>🎴 My NFTs</h4>
+      <h4>🎴 My pets</h4>
       <p class="help-sub">Everything you hold, and what you can do with each item. Sort by <b>recent</b> or <b>publisher</b>, and toggle <b>list</b>/<b>grid</b>. Each card shows the <b>publisher's</b> avatar/name — tap <b>✉ Message</b> to DM them.</p>
       <ul>
         <li><b>Sell / share</b> — click <b>Sales page</b> on an edition to open its public buy link, then <b>Share</b> it anywhere.</li>
@@ -1042,7 +1042,7 @@
       <p class="help-sub">Public announcements from the publishers of collections you hold.</p>
       <ul>
         <li><b>As a holder:</b> click <b>Check for updates</b> to pull the latest announcements from every collection you own. Nothing is pushed — you choose when to look, and stay anonymous to the publisher.</li>
-        <li><b>As a publisher:</b> open a collection you published in <b>My NFTs</b> and click <b>📣 Broadcast</b> — one message reaches <i>every</i> current holder, however far your editions have resold, for the cost of a single transaction.</li>
+        <li><b>As a publisher:</b> open a collection you published in <b>My pets</b> and click <b>📣 Broadcast</b> — one message reaches <i>every</i> current holder, however far your editions have resold, for the cost of a single transaction.</li>
         <li>Announcements are <b>public</b> (anyone can read them). For anything private, use <b>DMs</b> or holders-only <b>encrypted content</b>.</li>
       </ul>
 
@@ -1244,7 +1244,7 @@
       "./impl/js/transaction.mjs": "sha384-7AitUFjvfbaiN3fdHseeTX7nq5KUGJJsKfm6o0gGqjm783iiK89CJKyTczurT3s/",
       "./src/airgap.js": "sha384-rp1/4OpvgpsPyTovCqLMQG8yncReNGxKDR6IZ36GZ3UkPQmozJJiM3f+zq1BZbgy",
       "./src/album.js": "sha384-wb8BZqlKk6u5r+6aDx/wqmtof2+ywU7J8QRTqrye9vXhdyNs95EsTnz9cg9EyOSb",
-      "./src/app.js": "sha384-F0gxtW8UPrb6PU5hc20g6al+yfimKs98g6URSAu7vqSQg0SB+mgEpQDiTUkaONC8",
+      "./src/app.js": "sha384-CbMeHhzGvB4GC0n5r/kCKIlMm5ew1o1c47Mqwhx5Ahe2ejhV0zrykYh80XgkIcPM",
       "./src/bmc.js": "sha384-CbLkBbchKsTujiuqwFcUt3lxFrU5WSbMhftFOzWPEfGVQ/X4xrVT0Bt2lWzVGmrl",
       "./src/bmf.js": "sha384-dYWykwlVSpNv53oyF9Au8P3skweMlAB0mkvDYrLediH7M1M4FKH6gCjSb3peTVDP",
       "./src/broadcast.js": "sha384-ZnSqBQnOUG8L7xdojgc/0V/DSbTcts3Y4vICgSyLO0VreqEYV8t/zfJcR0pcwxWd",
@@ -1362,7 +1362,7 @@
   <link rel="modulepreload" href="./vendor/noble-hashes/pbkdf2.js" integrity="sha384-WO4WbsYHGdJIcIXS/DJ+onOMytASrP5MvrN1GxVSH1X6agi0co4mv/3M0ddU3KSR">
   <link rel="modulepreload" href="./vendor/noble-hashes/sha2.js" integrity="sha384-YXgpTrphhgj/WMtfF9PcPZQOE57vqATkv4wTjdFflOBTMR5ro2T6S/MkCc9vVH5q">
   <link rel="modulepreload" href="./vendor/noble-hashes/utils.js" integrity="sha384-YFMR8BWPimRHARZs0bAtgjKOWPQL0ND/lZk6QwHVzhzx71FWSqzQb1ToPgVtqapB">
-  <script type="module" src="./src/app.js" integrity="sha384-F0gxtW8UPrb6PU5hc20g6al+yfimKs98g6URSAu7vqSQg0SB+mgEpQDiTUkaONC8"></script>
+  <script type="module" src="./src/app.js" integrity="sha384-CbMeHhzGvB4GC0n5r/kCKIlMm5ew1o1c47Mqwhx5Ahe2ejhV0zrykYh80XgkIcPM"></script>
   <script src="./src/startcheck.js" integrity="sha384-6JoX8USB9TaeIj9bC+MU35L+p2R8+ovUHt1VIaQ4pZMRY3PaA/alyFU2y8c/uKYj"></script>
 </body>
 </html>

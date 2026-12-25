@@ -3234,14 +3234,14 @@ function fxWalkSays(t) {
 const FX_NOUN = { replicate: 'replica', transfer: 'transfer', hatch: 'hatch', burn: 'burn', price: 'price change', buy: 'buy', advance: 'advance', burst: 'burst' }
 
 const FX_DONE = {
-  replicate: () => 'Replicated: your new egg is in My NFTs.',
+  replicate: () => 'Replicated: your new egg is in My pets.',
   transfer: () => "Given: the new holder's wallet finds it with Check incoming.",
-  hatch: () => 'Hatched: your phoenix is in My NFTs.',
+  hatch: () => 'Hatched: your phoenix is in My pets.',
   burn: () => 'Burned: its bond is back in your wallet.',
   price: (p) => (p.newPrice > 0 ? `For sale at ${sats(p.newPrice)}.` : 'Taken off sale.'),
-  buy: () => 'Bought: your phoenix is in My NFTs.',
+  buy: () => 'Bought: your phoenix is in My pets.',
   advance: (p, s) => `Advanced to stage ${s.stage + 1} of ${FX_STAGES}.`,
-  burst: () => 'Burst into an egg: it is in My NFTs.',
+  burst: () => 'Burst into an egg: it is in My pets.',
 }
 
 function fxAskSats(question, given) {
