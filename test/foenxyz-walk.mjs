@@ -208,5 +208,34 @@ ok(r19.result === 'waiting' && !kept19.has(phoenix.outpoint) && kept19.get(eggOf
 const r20 = await walk(phoenix.outpoint, { hide: Object.keys(V.seen.tx).filter((id) => id !== hatchId) }, toHex(hatchTx.outputs[0].script), new Map([[phoenix.outpoint, PS]]))
 ok(r20.result === 'proved' && r20.steps === PS && r20.missing.length === 0, 'a card already kept as proved: its own script checked, nothing else read')
 
+console.log("8 · the quick check: one step, by the walk's rules, and no more")
+const quick = (outpoint, change, script) => {
+  const c = chain(change)
+  const asked = []
+  const counted = (kind, f) => (key) => { asked.push(`${kind} ${key}`); return f(key) }
+  const deps = { ...c.deps, getProof: counted('proof', c.deps.getProof), getHeader: counted('header', c.deps.getHeader),
+    getBlockOf: counted('blockOf', c.deps.getBlockOf), getHeaderBytes: counted('headerBytes', c.deps.getHeaderBytes) }
+  return W.quickFoenxyz(outpoint, deps, { genesis: V.genesis, script })
+    .then((r) => ({ ...r, asked, missing: c.missing }), (e) => ({ result: 'threw', reason: e.message, asked, missing: c.missing }))
+}
+const q1 = await quick(phoenix.outpoint)
+ok(q1.result === 'checked' && q1.missing.length === 0, `the hatched phoenix, one step: ${q1.result}`)
+const q2 = await quick(V.genesis)
+ok(q2.result === 'checked', `the genesis egg: ${q2.result}, no step`)
+const q3 = await quick(`${fakeId}:0`, { tx: { [fakeId]: fake.hex() } })
+ok(q3.result === 'not proved' && /spends no foenxyz token/.test(q3.reason ?? ''), `★★ a copy of the genesis egg minted from a coin, caught at one step: ${q3.reason ?? q3.result}`)
+const q4 = await quick(`${plantedId}:2`, { tx: { [plantedId]: plantedHex } })
+ok(q4.result === 'not proved' && /is not where a replication puts a token/.test(q4.reason ?? ''), `★★ a token's script planted in a spender's output, caught at one step: ${q4.reason ?? q4.result}`)
+const q5 = await quick(phoenix.outpoint, {}, toHex(rarer))
+ok(q5.result === 'not proved' && /its script differs/.test(q5.reason ?? ''), `★ a card whose record says a rarer trait, caught at one step: ${q5.reason ?? q5.result}`)
+const q6 = await quick(phoenix.outpoint, { tx: { [hatchId]: swapped.hex() } })
+ok(q6.result === 'not proved' && /does not hash to its id/.test(q6.reason ?? ''), `★ a transaction's content swapped under its real id, caught at one step: ${q6.reason ?? q6.result}`)
+const copyOf = { tx: { [twin.txid()]: twin.hex(), [onlyCopy.txid()]: onlyCopy.hex() } }
+const q7 = await quick(`${onlyCopy.txid()}:1`, copyOf)
+const w7 = await walk(`${onlyCopy.txid()}:1`, { ...copyOf, ...inABlock(onlyCopy.txid()) })
+ok(q7.result === 'checked' && w7.result === 'not proved',
+   `★★★ one step proves nothing: a copy replicated from a twin minted from a coin passes one step (${q7.result}), and only the walk refuses it (${w7.reason ?? w7.result})`)
+ok([q1, q2, q3, q4, q5, q6, q7].every((q) => q.asked.length === 0), `the quick check asks for no proof, header or block: ${[q1, q2, q3, q4, q5, q6, q7].flatMap((q) => q.asked).slice(0, 3).join(', ') || 'none'}`)
+
 console.log(`\n${fail === 0 ? '✅' : '⚠'}  ${pass} passed · ${fail} failed   [foenxyz walk · replayed from the chain, every cheat built from real transactions]`)
 process.exit(fail === 0 ? 0 : 1)

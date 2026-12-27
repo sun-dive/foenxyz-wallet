@@ -143,3 +143,19 @@ makes the result "waiting", never "not proved". So the proofs are checked from t
 
 `steps` counts the spends from the first egg, and a reason names the first thing that fails. A history longer than
 100,000 steps is not followed.
+
+## quickFoenxyz
+
+```ts
+export async function quickFoenxyz(outpoint: string, deps, { genesis = FOENXYZ_GENESIS, script = null } = {}):
+  Promise<{ result: 'checked' | 'not proved'; reason?: string; steps?: number }>
+```
+
+The quick check a wallet runs on its own: one step of the walk, by the walk's own rules and in its words. The
+transaction hashes to its id; with `script`, its output is that token; its output is a foenxyz token; and one of its
+inputs that could spend a token spends a token's output, with a spend that puts a token here. The genesis outpoint
+needs no step. Nothing is asked of a block: no proof, no header. Only `deps.getTx` is used.
+
+⚠ "checked" proves nothing about the token's history: a copy made two steps back, its first copy minted from a coin,
+passes one step. Only the walk (`walkFoenxyz`) proves a token back to the first egg, his words: *"The verify button
+is supposed to be a real check, checking one step proves nothing."*

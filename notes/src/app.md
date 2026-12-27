@@ -2457,20 +2457,26 @@ one queue), and draws My pets again when either is new.
 ## fxWalks
 
 ```ts
-const fxWalks: Map<string, { result: 'proved' | 'waiting' | 'not proved' | 'unread'; steps?: number;
-  waiting?: number; reason?: string; at: number }>
+const fxWalks: Map<string, { result: 'checked' | 'tracing' | 'proved' | 'waiting' | 'not proved' | 'unread';
+  steps?: number; waiting?: number; reason?: string; at: number }>
 ```
 
-Each card's walk back to the first egg (`walkFoenxyz`), by its outpoint. The card's own script goes with it, so a
-record changed to show a state its token does not have on chain is not proved.
+Each card's check, by its outpoint: on its own the wallet checks one step (`quickFoenxyz`), and the card's Verify
+walks it back to the first egg (`walkFoenxyz`, via `onFxVerify`), his words: *"For the Phar Lap wallet, it doesn't
+automatically walk an entire history, it uses a quick check and a button that will verify the full history. The
+reason being, the wallet can quickly become bogged down and unusable by pointlessly rechecking everything over and
+over again."* · *"The verify button is supposed to be a real check, checking one step proves nothing."* The card's own
+script goes with either, so a record changed to show a state its token does not have on chain is refused.
 
 - Verified once, kept: every outpoint a walk proves back to the first egg, not only the cards', is kept in this
   browser with its steps and its script's hash (`fxKeepProved`), one cache per first egg
   (`fxw:fxproved:<first egg>`), so the launch's first egg starts afresh. A walk stops at the first kept outpoint
   (`fxKnown`): a token whose history is already proved costs only its own new steps.
 - A spent outpoint stays kept: its history is still proved, and a token that moved on walks back to it.
-- A walk not proved, waiting for a block, or unread runs again after 10 minutes at most (FX_WALK_AGAIN), when My pets
-  is next drawn. Nothing polls.
+- Nothing walks a history on its own. A quick check that could not be read runs again after 10 minutes at most
+  (FX_WALK_AGAIN), when My pets is next drawn; a walk runs again only when its Verify is pressed. Nothing polls.
+- A link opened to buy or claim a token walks that one token back to the first egg before anything is paid
+  (`openFxLink`), and its confirm says what the walk found (`fxWalkSays`).
 
 ## fxWalkDeps
 
@@ -2492,13 +2498,14 @@ Proofs kept in this browser, read before the cards are drawn, so a proved card s
 own script is the one that outpoint was proved with (`fxScriptHash`). A record changed to show another state is walked,
 and refused.
 
-## fxNeedsWalk
+## fxNeedsCheck
 
 ```ts
-function fxNeedsWalk(t: StoredToken): boolean
+function fxNeedsCheck(t: StoredToken): boolean
 ```
 
-A foenxyz record whose script this wallet reads, not proved, and never walked or walked over 10 minutes ago.
+A foenxyz record whose script this wallet reads, never checked, or whose quick check could not be read over 10
+minutes ago.
 
 ## fxCheckTips
 
@@ -2551,8 +2558,8 @@ async function refreshFoenxyzWalks(birds: StoredToken[]): Promise<void>
 One run at a time:
 
 1. the tip check (`fxCheckTips`), at most every 10 minutes;
-2. each card that needs a walk, one at a time. The store is read again after each, so a token added meanwhile is
-   walked too.
+2. each card that needs its quick check (`quickFoenxyz`), one at a time. The store is read again after each, so a
+   token added meanwhile is checked too. No history is walked here: that is Verify's.
 
 My pets is drawn again after each.
 
@@ -2566,7 +2573,9 @@ The card's line, as HTML:
 
 | Walk | Line |
 |---|---|
-| not yet | ⏳ tracing it back to the first egg… |
+| not yet | ⏳ checking it… |
+| one step checked | ☐ one step checked: Verify proves it back to the first egg |
+| walking, after Verify | ⏳ tracing it back to the first egg… |
 | proved | ✓ proved back to the first egg, N steps |
 | waiting | ⏳ waiting for a block, N steps back to the first egg |
 | not proved | ✗ not proved: and why |
@@ -2676,7 +2685,30 @@ minutes, Burn, 🎁 Gift, 📥 Gift links and ♻ Reclaim gifts as a collection'
 wallet laid, 📣 Broadcast and 👥 Buyers, as a publisher's copy has them (`onBroadcast`, `onViewBuyers`). A phoenix, for its holder: Transfer, Price, Advance below stage 21 once 21 hours have passed since
 the last, Burst once fully grown (stage 21), the network's time past its last advance, Share while it is for sale (it copies the phoenix's buy
 link, `fxBuyLink`), and 🎁 Gift. A bird given by a link and not yet claimed: 📥 Gift link and ♻ Reclaim gift alone. A
-phoenix for sale that someone else holds: Buy. None in a watch-only wallet.
+phoenix for sale that someone else holds: Buy. Verify first on every card, as on a collection's copy; in a watch-only
+wallet, Verify alone (`fxVerifyRowEl`).
+
+## fxVerifyButtonEl · fxVerifyRowEl
+
+```ts
+function fxVerifyButtonEl(t: StoredToken): HTMLButtonElement
+function fxVerifyRowEl(t: StoredToken): HTMLElement
+```
+
+A card's Verify (`onFxVerify`), marked `data-verify` with the card's outpoint; and a row holding Verify alone, for a
+watch-only wallet, which sends nothing but can check everything.
+
+## onFxVerify
+
+```ts
+async function onFxVerify(t: StoredToken): Promise<void>
+```
+
+The real check: the card's token walked back to the first egg (`walkFoenxyz`), every step a spend that puts it where
+the covenant puts it, each hatch's header, each transaction's Merkle proof and its block. The card says it is tracing
+while it walks. Every outpoint proved is kept (`fxKeepProved`), and the walk stops at one kept before (`fxKnown`), so
+pressing Verify again asks nothing already proved. The card, and the shown token's card if one is open, is drawn again
+with what the walk found, and the status says it.
 
 ## fxBuyLink
 
@@ -2696,7 +2728,8 @@ async function openFxLink(outpoint: string): Promise<void>
 A buy link opened, at load once the wallet is open, or typed into an open wallet. The link is cleared from the
 address. Its token is read and followed forward while its holder holds it (`fxTip`), so a link shared before the
 holder repriced or advanced the bird still opens it as it is now. Its card is shown (`showFxCard`), with Buy if it is
-for sale, and walked back to the first egg; the card is drawn again when the walk is done. A token that has left its
+for sale, saying it is tracing, and walked back to the first egg: the one token about to be bought or claimed is
+proved before anything is paid. The card is drawn again when the walk is done. A token that has left its
 holder's wallet says so: a phoenix sold or given, an egg gone. A gift link (`&g=` a key, `fxGiftInHash`) shows the
 card with 🎁 Claim alone (`onFxClaimGift`) and says it is a gift; a bird's link whose bird has left the link's key says
 it has been claimed or taken back.
@@ -2725,8 +2758,8 @@ its key; read back from the address when it is a WIF.
 function fxWalkSays(t: StoredToken): string
 ```
 
-What the walk found, for a buy's confirm: proved back to the first egg, not proved and why, or not finished. Nothing is
-refused; the buyer is told before anything is paid.
+What the walk found, for a buy's confirm: proved back to the first egg, not proved and why, only one step checked, or
+not finished. Nothing is refused; the buyer is told before anything is paid.
 
 ## FX_DONE
 

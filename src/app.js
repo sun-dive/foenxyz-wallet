@@ -18,7 +18,7 @@ import { parseEditionScript, editionSupportsBurn } from './covenant.js'
 import { createTransfer, scanIncoming } from './transfer.js'
 import { parseFoenxyzScript, foenxyzCopyKey, FOENXYZ_PHASE } from './foenxyz.js'
 import { scanIncomingFoenxyz, spendFoenxyz, scriptHashOf, claimFoenxyzGift, foenxyzGiftSats, foenxyzHolderOf } from './foenxyzBuilder.js'
-import { walkFoenxyz, tokenOutputsOf, FOENXYZ_GENESIS, FOENXYZ_COLLECTION } from './foenxyzWalk.js'
+import { walkFoenxyz, quickFoenxyz, tokenOutputsOf, FOENXYZ_GENESIS, FOENXYZ_COLLECTION } from './foenxyzWalk.js'
 import { packAlbum, parseAlbum, isAlbum, ALBUM_MIME, MAX_ALBUM_TRACKS } from './album.js'
 import { packManifest, parseManifest, isManifest, MANIFEST_MIME } from './refManifest.js'
 import { isBmf, parseBmf, fmtLrcTime } from './bmf.js'
@@ -2912,10 +2912,10 @@ function fxRecall(birds) {
     if (!fxWalks.has(at) && k != null && k[1] === fxScriptHash(t.lockHex)) fxWalks.set(at, { result: 'proved', steps: k[0], at: Date.now() })
   }
 }
-function fxNeedsWalk(t) {
+function fxNeedsCheck(t) {
   if (t.kind !== FOENXYZ || fxState(t) == null) return false
   const w = fxWalks.get(fxOutpoint(t))
-  return w == null || (w.result !== 'proved' && Date.now() - w.at > FX_WALK_AGAIN)
+  return w == null || (w.result === 'unread' && Date.now() - w.at > FX_WALK_AGAIN)
 }
 
 async function fxCheckTips(birds) {
@@ -2963,11 +2963,10 @@ async function refreshFoenxyzWalks(birds) {
       if (await fxCheckTips(birds.filter(t => fxState(t) != null))) renderTokens(true)
     }
     for (;;) {
-      const t = store.active().find(fxNeedsWalk)
+      const t = store.active().find(fxNeedsCheck)
       if (t == null) break
-      const r = await walkFoenxyz(fxOutpoint(t), fxWalkDeps, { script: t.lockHex, known: fxKnown }).catch(e => ({ result: 'unread', reason: (e).message }))
+      const r = await quickFoenxyz(fxOutpoint(t), fxWalkDeps, { script: t.lockHex }).catch(e => ({ result: 'unread', reason: (e).message }))
       fxWalks.set(fxOutpoint(t), { ...r, at: Date.now() })
-      fxKeepProved(r.proved ?? [])
       renderTokens(true)
     }
   } finally {
@@ -2978,7 +2977,9 @@ async function refreshFoenxyzWalks(birds) {
 function fxWalkLine(t) {
   const w = fxWalks.get(fxOutpoint(t))
   const steps = (n) => `${n} step${n === 1 ? '' : 's'}`
-  if (w == null) return '⏳ tracing it back to the first egg…'
+  if (w == null) return '⏳ checking it…'
+  if (w.result === 'tracing') return '⏳ tracing it back to the first egg…'
+  if (w.result === 'checked') return '☐ one step checked: Verify proves it back to the first egg'
   if (w.result === 'proved') return w.steps === 0 ? '✓ proved: it is the first egg' : `✓ proved back to the first egg, ${steps(w.steps)}`
   if (w.result === 'waiting') return `⏳ waiting for a block, ${steps(w.steps)} back to the first egg`
   if (w.result === 'not proved') return `✗ not proved: ${escapeHtml(w.reason)}`
@@ -3089,15 +3090,52 @@ function foenxyzCardEl(t) {
       `<div class="state fx-traits">${f.traits} ${fxTraitsSvg(s.traits)}</div>` +
       fxNotesHtml(t, s) + `<div class="state fx-walk">${fxWalkLine(t)}</div>${ids}`
     body.append(fxOwnerRowEl(s))
-    if (!isWatchOnly()) body.append(foenxyzActionsEl(t, s))
+    body.append(isWatchOnly() ? fxVerifyRowEl(t) : foenxyzActionsEl(t, s))
   }
   card.append(thumb, body)
   return card
 }
 
+function fxVerifyButtonEl(t) {
+  const b = document.createElement('button')
+  b.textContent = 'Verify'
+  b.className = 'secondary'
+  b.dataset.verify = fxOutpoint(t)
+  b.onclick = () => void onFxVerify(t)
+  return b
+}
+
+function fxVerifyRowEl(t) {
+  const actions = document.createElement('div')
+  actions.className = 'actions'
+  actions.append(fxVerifyButtonEl(t))
+  return actions
+}
+
+async function onFxVerify(t) {
+  const at = fxOutpoint(t)
+  if (fxWalks.get(at)?.result === 'tracing') return
+  fxWalks.set(at, { result: 'tracing', at: Date.now() })
+  renderTokens(true)
+  const shown = () => $('tokenModal').style.display === 'flex' && $('tokenModalBody').querySelector('.fx-token')?.dataset.outpoint === at
+  if (shown()) showFxCard(t)
+  setStatus('Verifying its history back to the first egg…')
+  const r = await walkFoenxyz(at, fxWalkDeps, { script: t.lockHex, known: fxKnown }).catch(e => ({ result: 'unread', reason: (e).message }))
+  fxWalks.set(at, { ...r, at: Date.now() })
+  fxKeepProved(r.proved ?? [])
+  renderTokens(true)
+  if (shown()) showFxCard(t)
+  const steps = (n) => `${n} step${n === 1 ? '' : 's'}`
+  if (r.result === 'proved') setStatus(r.steps === 0 ? '✓ Proved: it is the first egg.' : `✓ Proved back to the first egg, ${steps(r.steps)}.`, 'ok')
+  else if (r.result === 'waiting') setStatus(`⏳ Every step checked, ${steps(r.steps)} back to the first egg; waiting for a block.`, 'info')
+  else if (r.result === 'not proved') setStatus(`✗ Not proved: ${r.reason}`, 'error')
+  else setStatus(`Not traced yet: ${r.reason ?? 'the network did not answer'}`, 'error')
+}
+
 function foenxyzActionsEl(t, s) {
   const actions = document.createElement('div')
   actions.className = 'actions'
+  actions.append(fxVerifyButtonEl(t))
   const button = (label, spend, primary = false) => {
     const b = document.createElement('button')
     b.textContent = label
@@ -3212,6 +3250,7 @@ async function openFxLink(outpoint) {
   }
   const t = { txId: tip.txId, outputIndex: tip.outputIndex, lockHex: tip.lockHex, tokenSats: tip.tokenSats, kind: FOENXYZ }
   const s = fxState(t)
+  if (fxWalks.get(fxOutpoint(t))?.result !== 'proved') fxWalks.set(fxOutpoint(t), { result: 'tracing', at: Date.now() })
   showFxCard(t, giftWif)
   if (giftWif != null) setStatus(`🎁 A gift: ${egg ? 'a copy of this egg' : 'this phoenix'} is yours to claim, with no BSV of your own.`, 'ok')
   else {
@@ -3228,6 +3267,7 @@ function fxWalkSays(t) {
   const w = fxWalks.get(fxOutpoint(t))
   if (w?.result === 'proved') return 'It is proved back to the first egg. '
   if (w?.result === 'not proved') return `⚠ It is NOT proved back to the first egg: ${w.reason}. `
+  if (w?.result === 'checked') return 'Only one step of its history is checked: Verify proves it back to the first egg. '
   return 'Its walk back to the first egg has not finished. '
 }
 
@@ -3604,7 +3644,7 @@ function fxCopyRowEl(t) {
   row.dataset.outpoint = fxOutpoint(t)
   row.innerHTML = fxIdsHtml(t) + fxFacts(t, s).lines.slice(1).map(l => `<div class="state">${escapeHtml(l)}</div>`).join('') +
     fxNotesHtml(t, s) + `<div class="state fx-walk">${fxWalkLine(t)}</div>`
-  if (!isWatchOnly()) row.append(foenxyzActionsEl(t, s))
+  row.append(isWatchOnly() ? fxVerifyRowEl(t) : foenxyzActionsEl(t, s))
   return row
 }
 

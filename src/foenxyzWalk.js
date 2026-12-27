@@ -141,3 +141,32 @@ export async function walkFoenxyz(outpoint, deps, { genesis = FOENXYZ_GENESIS, s
   const r = await from(txid, Number(at), 0)
   return { ...r, proved: [...proven].map(([o, [n, s]]) => [o, n, s]) }
 }
+
+export async function quickFoenxyz(outpoint, deps, { genesis = FOENXYZ_GENESIS, script = null } = {}) {
+  const fail = (reason) => ({ result: 'not proved', reason, steps: 0 })
+  const forged = (id) => `${short(id)}'s transaction does not hash to its id`
+  const [txid, at] = outpoint.split(':')
+  const vout = Number(at)
+  const tx = await deps.getTx(txid)
+  if (tx.txid() !== txid) return fail(forged(txid))
+  const out = tx.outputs[vout]
+  if (script != null && (out == null || toHex(out.script) !== script.toLowerCase())) return fail(`output ${at} of ${short(txid)} is not this token: its script differs`)
+  if (parseFoenxyzScript(out?.script ?? new Uint8Array(0)) == null) return fail(`output ${vout} of ${short(txid)} is not a foenxyz token`)
+  if (outpoint === genesis) return { result: 'checked', steps: 0 }
+  let fault = null
+  for (const input of tx.inputs) {
+    const chunks = Script.fromBinary(Uint8Array.from(input.script)).chunks
+    if (chunks.length < FOENXYZ_UNLOCK_PUSHES) continue
+    const id = wireToTxid(input.txid)
+    const spentTx = await deps.getTx(id)
+    if (spentTx.txid() !== id) { fault ??= forged(id); continue }
+    if (parseFoenxyzScript(spentTx.outputs[input.vout]?.script ?? new Uint8Array(0)) == null) continue
+    const spend = pushedNumber(foenxyzUnlockPush(chunks, 'spend'))
+    if (!(TOKEN_OUTPUTS[spend] ?? []).includes(vout)) {
+      fault ??= `output ${vout} of ${short(txid)} is not where ${SPEND_NAME[spend] ? `a ${SPEND_NAME[spend]}` : 'its spend'} puts a token`
+      continue
+    }
+    return { result: 'checked' }
+  }
+  return fail(fault ?? `${short(txid)} spends no foenxyz token, so it does not go back to the first egg`)
+}

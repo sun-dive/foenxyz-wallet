@@ -604,11 +604,26 @@ try {
     await go(BASE); await walletShown()
     await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
     const lineOf = (t) => ev(`${cardOf(t.txId, t.outputIndex)}?.querySelector('.fx-walk')?.textContent ?? ''`)
-    const settled = "(() => { const l = [...document.querySelectorAll('#tokens .fx-walk')]; return l.length === 5 && l.every(x => !/tracing/.test(x.textContent)) })()"
-    ok(await until(settled, 120000), `every card's walk finished (${JSON.stringify(await ev("[...document.querySelectorAll('#tokens .fx-walk')].map(x => x.textContent)"))})`)
-    const said = { phoenix: await lineOf(phoenix), newEgg: await lineOf(newEgg), forged: await lineOf(forged), tampered: await lineOf(tampered) }
-    ok(said.phoenix === `✓ proved back to the first egg, ${PS} steps`, `★★★ the hatched phoenix: ${said.phoenix}`)
-    ok(said.newEgg === `⏳ waiting for a block, ${ES} steps back to the first egg`, `★ the second wallet's egg, its replication not yet in a block: ${said.newEgg}`)
+    const settled = "(() => { const l = [...document.querySelectorAll('#tokens .fx-walk')]; return l.length === 5 && l.every(x => !/checking|tracing/.test(x.textContent)) })()"
+    ok(await until(settled, 120000), `every card checked (${JSON.stringify(await ev("[...document.querySelectorAll('#tokens .fx-walk')].map(x => x.textContent)"))})`)
+    const CHECKED = '☐ one step checked: Verify proves it back to the first egg'
+    const quick = { phoenix: await lineOf(phoenix), newEgg: await lineOf(newEgg) }
+    ok(quick.phoenix === CHECKED && quick.newEgg === CHECKED, `★★★ on its own the wallet checks each card one step, and says no more: ${quick.phoenix} · ${quick.newEgg}`)
+    // The marker backup asks the proofs of the wallet's own history, as it always has; a walk would ask those of a token's
+    const proofIdOf = (q) => new URL(q.url).pathname.split('/').at(-3)
+    const ownHistory = new Set(history.map(h => h.tx_hash))
+    const proofsOf = (list) => list.filter(q => /\/proof\/tsc$/.test(new URL(q.url).pathname))
+    const walkedBack = (list) => proofsOf(list).filter(q => !ownHistory.has(proofIdOf(q))).map(q => new URL(q.url).pathname)
+    const proofsBefore = walkedBack(requests.slice(from))
+    ok(proofsBefore.length === 0 && Object.keys(V.seen.proof).every(id => !ownHistory.has(id)),
+       `★★★ on its own the wallet asks no proof of a token's history: none walked back (${proofsBefore.join(' · ')}; the marker backup's, of the wallet's own history: ${proofsOf(requests.slice(from)).length - proofsBefore.length})`)
+    const walked = (t, line) => until(`${cardOf(t.txId, t.outputIndex)}?.querySelector('.fx-walk')?.textContent === ${JSON.stringify(line)}`, 120000)
+    const verify = (t) => ev(`${cardOf(t.txId, t.outputIndex)}.querySelector('button[data-verify]').click(), 1`)
+    await verify(phoenix)
+    ok(await walked(phoenix, `✓ proved back to the first egg, ${PS} steps`), `★★★ Verify: the hatched phoenix ${await lineOf(phoenix)}`)
+    await verify(newEgg)
+    ok(await walked(newEgg, `⏳ waiting for a block, ${ES} steps back to the first egg`), `★ Verify: the second wallet's egg, its replication not yet in a block: ${await lineOf(newEgg)}`)
+    const said = { forged: await lineOf(forged), tampered: await lineOf(tampered) }
     const kept10 = await ev("JSON.parse(localStorage.getItem('fxw:tokens'))")
     const statusOf = (txId, i) => kept10.find(t => t.txId === txId && t.outputIndex === i)?.status ?? 'not kept'
     const shown = (txId, i) => ev(`${cardOf(txId, i)} != null`)
@@ -622,8 +637,8 @@ try {
        '★★ your egg, given from another device: gone from the wallet')
     ok(!(await shown(moved.txId, moved.outputIndex)) && !(await shown(UNMINED, 0)) && statusOf(moved.txId, moved.outputIndex) === 'sent',
        "an egg its holder replicatedByThem from another wallet, held by that wallet's key: gone, nothing followed")
-    ok(/^✗ not proved: output 2 of [0-9a-f]{10}… is not where a replication puts a token$/.test(said.forged), `★★ a token's script planted in a spender's output: ${said.forged}`)
-    ok(/^✗ not proved: output \d+ of [0-9a-f]{10}… is not this token: its script differs$/.test(said.tampered), `★★★ a card whose record was changed to a rarer trait than its token's on chain: ${said.tampered}`)
+    ok(/^✗ not proved: output 2 of [0-9a-f]{10}… is not where a replication puts a token$/.test(said.forged), `★★ a token's script planted in a spender's output, caught at one step: ${said.forged}`)
+    ok(/^✗ not proved: output \d+ of [0-9a-f]{10}… is not this token: its script differs$/.test(said.tampered), `★★★ a card whose record was changed to a rarer trait than its token's on chain, caught at one step: ${said.tampered}`)
     const here = requests.slice(from).filter(q => q.method !== 'OPTIONS')
     const first = (re) => here.findIndex(q => re.test(new URL(q.url).pathname))
     ok(first(/\/scripts?\/.*unspent/) >= 0 && first(/\/scripts?\/.*unspent/) < first(/\/proof\/tsc$/),
@@ -649,15 +664,19 @@ try {
     await go(BASE); await walletShown()
     await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
     ok(await until(`${cardOf(phoenix.txId, 0)}?.querySelector('.fx-walk')?.textContent === '✓ proved back to the first egg, ${PS} steps'`, 3000), 'opened again: the phoenix proved at once')
-    ok(await until(settled, 120000), 'opened again: every walk finished')
+    ok(await until(settled, 120000) && await lineOf(newEgg) === CHECKED, `opened again: every card checked, the egg still waiting checked one step (${await lineOf(newEgg)})`)
     const second = requests.slice(again)
-    ok(!second.some(q => q.url.includes(`/tx/${phoenix.txId}/`)) && second.some(q => q.url.includes(`/tx/${UNMINED}/proof/tsc`)),
-       `★ its walk not run again (nothing asked about its transaction), while the egg still waiting is walked again (${second.length} calls)`)
-    const proofsAgain = second.filter(q => /\/proof\/tsc$/.test(new URL(q.url).pathname))
+    const aboutIt = [...second.filter(q => q.url.includes(`/tx/${phoenix.txId}/`)).map(q => new URL(q.url).pathname), ...walkedBack(second)]
+    ok(aboutIt.length === 0, `★ opened again: nothing asked about the proved phoenix, and no history walked back on its own (${second.length} calls: ${aboutIt.join(' · ')})`)
+    const againVerify = requests.length
+    await verify(newEgg)
+    ok(await walked(newEgg, `⏳ waiting for a block, ${ES} steps back to the first egg`), `Verify again: the egg still waiting for a block (${await lineOf(newEgg)})`)
+    const third = requests.slice(againVerify)
+    const proofsAgain = third.filter(q => /\/proof\/tsc$/.test(new URL(q.url).pathname))
     const provedAgain = proofsAgain.filter(q => minedIds.some(id => q.url.includes(id)))
     ok(proofsAgain.some(q => q.url.includes(UNMINED)) && provedAgain.length === 0,
-       `★★★ verified once, kept: on the way back none of the ${minedIds.length} proofs the walk verified is asked again, only the unmined step's (${provedAgain.length} asked again)`)
-    ok(await lineOf(newEgg) === `⏳ waiting for a block, ${ES} steps back to the first egg` && second.some(q => q.host === WOC),
+       `★★★ verified once, kept: Verify again asks none of the ${minedIds.length} proofs it verified, only the unmined step's (${provedAgain.length} asked again)`)
+    ok(third.some(q => q.host === WOC),
        `★★★ WhatsOnChain refusing, as its 429 reaches a page: the egg still reads as waiting for a block, not "Failed to fetch" (${await lineOf(newEgg)})`)
     wocDown = false
   }
