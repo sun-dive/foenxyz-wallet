@@ -1920,11 +1920,11 @@ Keeps what a Verify proved; writes only when something is new.
 ## nftHistoryDeps
 
 ```ts
-const nftHistoryDeps = { getRawTransaction, getProof, getHeader }
+const nftHistoryDeps = { getRawTransaction, getProof }
 ```
 
-The chain, as Verify reads it, through the wallet's one queue. A proof or header found is kept for the page's life
-(`fxOnce`); one not found is asked again the next time.
+The chain, as Verify reads it, through the wallet's one queue: each step's transaction, and the genesis's Merkle proof
+alone. A proof found is kept for the page's life (`fxOnce`); one not found is asked again the next time.
 
 ## onVerify
 
@@ -1940,7 +1940,8 @@ Verify again asks only what is not yet proved. Its line:
 |---|---|
 | proved | ✅ Proved back to its collection's genesis, N steps ("name" · fees, for an edition). |
 | proved, minted in the genesis | ✅ Proved: minted in its collection's genesis ("name"). |
-| waiting | ⏳ Every step checked, N steps back to its collection's genesis; waiting for a block ("name"). |
+| waiting (its genesis not yet in a block) | ⏳ Every step checked, N steps back to its collection's genesis; the genesis is waiting for a block ("name"). |
+| waiting, minted in the genesis | ⏳ Minted in its collection's genesis; the genesis is waiting for a block ("name"). |
 | not proved | ❌ Not proved: the reason ("name") |
 
 ## viewerUrl
@@ -2503,12 +2504,13 @@ script goes with either, so a record changed to show a state its token does not 
 ## fxWalkDeps
 
 ```ts
-const fxWalkDeps: { getTx, getProof, getHeader, getBlockOf, getHeaderBytes }
+const fxWalkDeps: { getTx, getProof, getBlockOf, getHeaderBytes }
 ```
 
-What the walk asks, through the provider: one queue, BananaBlocks first where it answers. Transactions are cached by
-the provider. A proof, a header or a block once found is kept for the page's life (`fxOnce`), so walks that share a
-history ask for each once. Nothing missing is kept.
+What the walk asks, through the provider: one queue, BananaBlocks first where it answers. Each step's transaction,
+cached by the provider; the first egg's Merkle proof; and for a hatch, its egg's birth's proof and block. A proof or a block once
+found is kept for the page's life (`fxOnce`), so walks that share a history ask for each once. Nothing missing is
+kept.
 
 ## fxRecall
 
@@ -2599,7 +2601,7 @@ The card's line, as HTML:
 | one step checked | ☐ one step checked: Verify proves it back to the first egg |
 | walking, after Verify | ⏳ tracing it back to the first egg… |
 | proved | ✓ proved back to the first egg, N steps |
-| waiting | ⏳ waiting for a block, N steps back to the first egg |
+| waiting (the first egg not yet in a block) | ⏳ waiting for a block, N steps back to the first egg |
 | not proved | ✗ not proved: and why |
 | unread | ⏳ not traced yet: and what the network said |
 
@@ -2727,7 +2729,7 @@ async function onFxVerify(t: StoredToken): Promise<void>
 ```
 
 The real check: the card's token walked back to the first egg (`walkFoenxyz`), every step a spend that puts it where
-the covenant puts it, each hatch's header, each transaction's Merkle proof and its block. The card says it is tracing
+the covenant puts it, each hatch's header, and the first egg's Merkle proof. The card says it is tracing
 while it walks. Every outpoint proved is kept (`fxKeepProved`), and the walk stops at one kept before (`fxKnown`), so
 pressing Verify again asks nothing already proved. The card, and the shown token's card if one is open, is drawn again
 with what the walk found, and the status says it.

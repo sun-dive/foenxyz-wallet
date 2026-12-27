@@ -231,25 +231,14 @@ export async function verifyTokenHistory(tokenTx, outputIndex, deps, { known = n
     txid = parent; vout = input.vout
   }
 
-  async function inBlock(id) {
-    const proof = await deps.getProof(id)
-    if (proof == null) return 'waiting'
-    if (proof.txId !== id) return `${shortId(id)}'s Merkle proof is another transaction's`
-    if (!verifyMerkleProof(proof)) return `${shortId(id)}'s Merkle proof does not reach its block's root`
-    const header = await deps.getHeader(proof.blockHeight)
-    if (header?.merkleRoot !== proof.merkleRoot) return `${shortId(id)}'s Merkle root is not block ${proof.blockHeight}'s`
-    return null
-  }
-
-  const proved = []
-  let waiting = 0
-  for (let k = line.length - 1; k >= 0; k--) {
-    const [id, v, tx] = line[k]
-    const own = await inBlock(id)
-    if (own === 'waiting') { waiting++; continue }
-    if (own != null) return fail(own, k, proved)
-    if (waiting === 0) proved.push([`${id}:${v}`, below + line.length - k, hexOf(tx.outputs[v].script)])
-  }
   const steps = below + line.length
-  return waiting > 0 ? { result: 'waiting', steps, waiting, proved, ...about } : { result: 'proved', steps, proved, ...about }
+  if (below === -1) {
+    const genesisId = line[line.length - 1][0]
+    const proof = await deps.getProof(genesisId)
+    if (proof == null) return { result: 'waiting', steps, waiting: 1, proved: [], ...about }
+    if (proof.txId !== genesisId) return fail(`${shortId(genesisId)}'s Merkle proof is another transaction's`, line.length - 1)
+    if (!verifyMerkleProof(proof)) return fail(`${shortId(genesisId)}'s Merkle proof does not reach its block's root`, line.length - 1)
+  }
+  const proved = line.map(([id, v, tx], k) => [`${id}:${v}`, below + line.length - k, hexOf(tx.outputs[v].script)]).reverse()
+  return { result: 'proved', steps, proved, ...about }
 }

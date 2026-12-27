@@ -1,9 +1,9 @@
 // © 2026 sun-dive — Business Source License 1.1 (see LICENSE).
 /**
  * A token's whole history, as its Verify checks it (src/verify.js, verifyTokenHistory): every step back to its
- * collection's genesis a spend that puts the token where that spend puts it, each transaction hashing to its id, each
- * in its block by its Merkle proof and its block's header, an edition's covenant its collection's at every step, and
- * the genesis funded by the collection's TX1, so the publisher's own mint. His words: "The verify button is supposed to
+ * collection's genesis a spend that puts the token where that spend puts it, each transaction hashing to its id, an
+ * edition's covenant its collection's at every step, the genesis funded by the collection's TX1, so the publisher's own
+ * mint, and the genesis alone proved in its block by its Merkle proof. A step not yet in a block is proved as it stands. His words: "The verify button is supposed to
  * be a real check, checking one step proves nothing." Built from real transactions, made by the wallet's own
  * builders, and every cheat from them.
  *
@@ -76,7 +76,7 @@ const burnt = await EB.buildEditionBurnTx({ edition: editionAt(replicated.tx, 0)
 keep(burnt.tx)
 
 // The chain as a verifier reads it: each transaction in a block of its own unless left out of blocks
-function deps({ unmined = [], proof = {}, header = {}, swap = {}, hide = [] } = {}) {
+function deps({ unmined = [], proof = {}, swap = {}, hide = [] } = {}) {
   const asked = []
   const heightOf = new Map([...chain.keys()].map((id, i) => [id, 900000 + i]))
   return {
@@ -92,12 +92,6 @@ function deps({ unmined = [], proof = {}, header = {}, swap = {}, hide = [] } = 
       asked.push(`proof ${id}`)
       if (id in proof) return proof[id]
       return unmined.includes(id) || !heightOf.has(id) ? null : { txId: id, blockHeight: heightOf.get(id), merkleRoot: id, path: [] }
-    },
-    getHeader: async (h) => {
-      asked.push(`header ${h}`)
-      if (h in header) return header[h]
-      const id = [...heightOf].find(([, x]) => x === h)?.[0]
-      return { merkleRoot: id }
     },
   }
 }
@@ -182,14 +176,14 @@ console.log('3 · nothing taken on trust')
 const altered = Tx.parse(toAlice.tx.hex()); altered.outputs[0] = { value: 1, script: toBob.tx.outputs[0].script }
 const r11 = await history(toBob.tx, 0, deps({ swap: { [toAlice.txId]: altered } }))
 ok(r11.result === 'not proved' && /does not hash to its id/.test(r11.reason ?? ''), `★★★ a transfer's bytes swapped under its real id: ${said(r11)}`)
-// Each proof below holds against a real block's header, so only the check it names tells it apart
-const heightOf = (id) => 900000 + [...chain.keys()].indexOf(id)
-const r12 = await history(toBob.tx, 0, deps({ proof: { [toAlice.txId]: { txId: toAlice.txId, blockHeight: heightOf(toBob.txId), merkleRoot: toBob.txId, path: [{ hash: 'ab'.repeat(32), position: 'R' }] } } }))
-ok(r12.result === 'not proved' && /Merkle proof does not reach its block's root/.test(r12.reason ?? ''), `★★★ a proof naming a real block, its path bent: ${said(r12)}`)
-const r13 = await history(toBob.tx, 0, deps({ proof: { [toAlice.txId]: { txId: toAlice.txId, blockHeight: 2, merkleRoot: toAlice.txId, path: [] } }, header: { 2: { merkleRoot: '00'.repeat(32) } } }))
-ok(r13.result === 'not proved' && /Merkle root is not block 2's/.test(r13.reason ?? ''), `★★ a block whose root is another: ${said(r13)}`)
-const r14 = await history(toBob.tx, 0, deps({ proof: { [toAlice.txId]: { txId: nftGenesis.tx2Id, blockHeight: heightOf(nftGenesis.tx2Id), merkleRoot: nftGenesis.tx2Id, path: [] } } }))
-ok(r14.result === 'not proved' && /Merkle proof is another transaction's/.test(r14.reason ?? ''), `★★★ another transaction's proof, real in its own block: ${said(r14)}`)
+// The genesis alone is proved in its block: a proof of it bent, or another transaction's, is refused
+const G = nftGenesis.tx2Id
+const r12 = await history(toBob.tx, 0, deps({ proof: { [G]: { txId: G, blockHeight: 1, merkleRoot: toBob.txId, path: [{ hash: 'ab'.repeat(32), position: 'R' }] } } }))
+ok(r12.result === 'not proved' && /Merkle proof does not reach its block's root/.test(r12.reason ?? ''), `★★★ the genesis's proof, its path bent: ${said(r12)}`)
+const r14 = await history(toBob.tx, 0, deps({ proof: { [G]: { txId: toAlice.txId, blockHeight: 2, merkleRoot: toAlice.txId, path: [] } } }))
+ok(r14.result === 'not proved' && /Merkle proof is another transaction's/.test(r14.reason ?? ''), `★★★ another transaction's proof, real in its own block, given for the genesis: ${said(r14)}`)
+const r13 = await history(toBob.tx, 0, deps({ proof: { [toAlice.txId]: { txId: toAlice.txId, blockHeight: 1, merkleRoot: toAlice.txId, path: [{ hash: 'ab'.repeat(32), position: 'R' }] } } }))
+ok(r13.result === 'proved', `a step between, its proof bent, is not asked for one: ${said(r13)}`)
 const noTemplate = keep(new Tx(1, [], [{ value: 1, script: publisher.lockingScript() }], 0))
 const pointsAtNothing = keep(new Tx(1, [{ txid: txidToWire(noTemplate.txid()), vout: 0, script: new Uint8Array(0), sequence: 0xffffffff }],
   [{ value: 1, script: TC.buildTokenScript(pubHex(mallory), { tx1Ref: noTemplate.txid(), stateData: '' }).toBinary() }], 0))
@@ -197,16 +191,19 @@ const r15 = await history(pointsAtNothing, 0)
 ok(r15.result === 'not proved' && /carries no template/.test(r15.reason ?? ''), `★ a token whose TX1 carries no template: ${said(r15)}`)
 
 console.log('4 · not yet in a block, and steps kept')
-const r16 = await history(toBob.tx, 0, deps({ unmined: [toBob.txId] }))
-ok(r16.result === 'waiting' && r16.steps === 2 && r16.waiting === 1 && r16.proved.length === 2 && !r16.proved.some(([o]) => o.startsWith(toBob.txId)),
-   `★★ a transfer not yet in a block: ${said(r16)}, and everything below it kept as proved`)
+const r16 = await history(toBob.tx, 0, deps({ unmined: [toBob.txId, toAlice.txId] }))
+ok(r16.result === 'proved' && r16.steps === 2 && r16.proved.length === 3,
+   `★★ transfers not yet in a block: ${said(r16)}, every step kept, as unconfirmed is fine`)
+const r16b = await history(toBob.tx, 0, deps({ unmined: [G] }))
+ok(r16b.result === 'waiting' && r16b.steps === 2 && r16b.proved.length === 0, `★ a genesis not yet in a block: ${said(r16b)}, nothing kept`)
 const d17 = deps({ hide: [nftGenesis.tx2Id] })
 const r17 = await history(toBob.tx, 0, d17, new Map([[`${toAlice.txId}:0`, 1]]))
 ok(r17.result === 'proved' && r17.steps === 2 && !d17.asked.some((q) => q.includes(nftGenesis.tx2Id)),
    `★★★ a step already proved and kept: the check stops there, nothing below it read (${said(r17)})`)
 const d18 = deps()
 await history(toBob.tx, 0, d18)
-ok(d18.asked.filter((q) => q.startsWith('proof ')).length === 3, `each step's proof asked once: ${d18.asked.filter((q) => q.startsWith('proof ')).length}`)
+const p18 = d18.asked.filter((q) => q.startsWith('proof '))
+ok(p18.length === 1 && p18[0] === `proof ${G}`, `★★★ one Merkle proof asked, the genesis's: ${p18.length}`)
 
 console.log("5 · an edition's spend, read as its covenant reads it")
 const spendOf = (tx) => V.editionSpendOf(Uint8Array.from(tx.inputs[0].script))

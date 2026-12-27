@@ -23,8 +23,8 @@
  * recorded once (test/foenxyz-walk-vectors.json, local; without it that part is skipped, and says so). A phoenix's buy
  * link: its holder's Share copies it, and opened in the wallet it shows the bird where it is now, followed while its
  * seller holds it, with Buy; the buy the page broadcast is judged whole. And Verify on a collection's NFT and edition:
- * every step back to its collection's genesis, a copy written into a spender's own output not proved, each step's proof
- * asked once and kept.
+ * every step back to its collection's genesis, a copy written into a spender's own output not proved, the genesis's proof
+ * asked once, every step kept.
  *
  *   node test/foenxyz-browser.mjs [--shots <folder>]        (CHROMIUM=/path/to/chromium to choose the browser)
  */
@@ -628,7 +628,7 @@ try {
     await verify(phoenix)
     ok(await walked(phoenix, `✓ proved back to the first egg, ${PS} steps`), `★★★ Verify: the hatched phoenix ${await lineOf(phoenix)}`)
     await verify(newEgg)
-    ok(await walked(newEgg, `⏳ waiting for a block, ${ES} steps back to the first egg`), `★ Verify: the second wallet's egg, its replication not yet in a block: ${await lineOf(newEgg)}`)
+    ok(await walked(newEgg, `✓ proved back to the first egg, ${ES} steps`), `★★ Verify: the second wallet's egg, its replication not yet in a block, proved as it stands: ${await lineOf(newEgg)}`)
     const said = { forged: await lineOf(forged), tampered: await lineOf(tampered) }
     const kept10 = await ev("JSON.parse(localStorage.getItem('fxw:tokens'))")
     const statusOf = (txId, i) => kept10.find(t => t.txId === txId && t.outputIndex === i)?.status ?? 'not kept'
@@ -650,40 +650,53 @@ try {
     ok(first(/\/scripts?\/.*unspent/) >= 0 && first(/\/scripts?\/.*unspent/) < first(/\/proof\/tsc$/),
        'the tip check first: the held tokens looked up by their scripts before any proof is asked')
     const proofAsked = (host, txId) => here.filter(q => q.host === host && new URL(q.url).pathname.endsWith(`/tx/${txId}/proof/tsc`)).length
-    const minedIds = Object.keys(V.seen.proof).filter(txId => txId !== UNMINED)
-    ok(minedIds.every(txId => proofAsked(BANANA, txId) === 1 && proofAsked(WOC, txId) === 0) && proofAsked(BANANA, UNMINED) === 1 && proofAsked(WOC, UNMINED) === 1,
-       `★ each of the ${minedIds.length} proofs asked of BananaBlocks first, once across both walks; WhatsOnChain only for the one not yet in a block`)
+    const genesisId = V.genesis.split(':')[0]
+    const walkProofs = walkedBack(here)
+    ok(walkProofs.length === 1 && proofAsked(BANANA, genesisId) === 1 && proofAsked(WOC, genesisId) === 0,
+       `★★★ one Merkle proof across both walks, of BananaBlocks: the first egg's, which is also the phoenix's hatch's egg's birth here; none for the ${PS + ES} steps between (${walkProofs.join(' · ')})`)
     const spentAsked = new Set(here.filter(q => /\/spent$/.test(q.url)).map(q => { const s = new URL(q.url).pathname.split('/'); return `${s[s.length - 3]}:${s[s.length - 2]}` }))
     const looked = [moved, forged, tampered, myEgg, myBird, myGift].map(t => `${t.txId}:${t.outputIndex}`).concat(`${replicatedByThem.txId}:0`)
     ok(spentAsked.size === looked.length && looked.every(o => spentAsked.has(o)),
        `its exact spent lookup only for the cards its scripts did not list (${spentAsked.size}), and the egg back once followed, to find it unspent`)
     ok(!here.some(q => q.url.includes(unreadable.txId)), 'a record whose script is not a token, first in the store: no line, nothing asked')
     const wp = pacedIn(requests.slice(from))
-    ok(wp.n >= 40 && wp.least >= 250, `★ the walks' ${wp.n} calls through the one queue, each at least ${wp.least} ms after the one before`)
+    ok(wp.n >= 10 && wp.least >= 250, `★ the walks' ${wp.n} calls through the one queue, each at least ${wp.least} ms after the one before`)
     const keptNow = await ev(`JSON.parse(localStorage.getItem('${KEPT}') ?? '{}')`)
-    const keptWant = new Set([...V.walks[0].result.proved.map(([o]) => o), ...V.walks[1].result.proved.map(([o]) => o).filter(o => o !== secondEgg)])
-    ok(keptNow[hatchedOne]?.[0] === PS && keptNow[V.genesis]?.[0] === 0 && Object.keys(keptNow).length === keptWant.size && [...keptWant].every(o => keptNow[o] != null),
-       `the proved phoenix kept, ${PS} steps, and every outpoint proved below either card (${Object.keys(keptNow).length} kept of ${keptWant.size})`)
+    const keptWant = new Set([...V.walks[0].result.proved.map(([o]) => o), ...V.walks[1].result.proved.map(([o]) => o)])
+    ok(keptNow[hatchedOne]?.[0] === PS && keptNow[secondEgg]?.[0] === ES && keptNow[V.genesis]?.[0] === 0 && Object.keys(keptNow).length === keptWant.size && [...keptWant].every(o => keptNow[o] != null),
+       `both cards kept, ${PS} and ${ES} steps, and every outpoint proved below them (${Object.keys(keptNow).length} kept of ${keptWant.size})`)
     await shot('foenxyz-walk.png')
     const again = requests.length
     wocDown = true
     await go(BASE); await walletShown()
     await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
     ok(await until(`${cardOf(phoenix.txId, 0)}?.querySelector('.fx-walk')?.textContent === '✓ proved back to the first egg, ${PS} steps'`, 3000), 'opened again: the phoenix proved at once')
-    ok(await until(settled, 120000) && await lineOf(newEgg) === CHECKED, `opened again: every card checked, the egg still waiting checked one step (${await lineOf(newEgg)})`)
+    ok(await until(settled, 120000) && await lineOf(newEgg) === `✓ proved back to the first egg, ${ES} steps`, `opened again: every card checked, the second egg proved at once too (${await lineOf(newEgg)})`)
     const second = requests.slice(again)
     const aboutIt = [...second.filter(q => q.url.includes(`/tx/${phoenix.txId}/`)).map(q => new URL(q.url).pathname), ...walkedBack(second)]
     ok(aboutIt.length === 0, `★ opened again: nothing asked about the proved phoenix, and no history walked back on its own (${second.length} calls: ${aboutIt.join(' · ')})`)
     const againVerify = requests.length
     await verify(newEgg)
-    ok(await walked(newEgg, `⏳ waiting for a block, ${ES} steps back to the first egg`), `Verify again: the egg still waiting for a block (${await lineOf(newEgg)})`)
-    const third = requests.slice(againVerify)
-    const proofsAgain = third.filter(q => /\/proof\/tsc$/.test(new URL(q.url).pathname))
-    const provedAgain = proofsAgain.filter(q => minedIds.some(id => q.url.includes(id)))
-    ok(proofsAgain.some(q => q.url.includes(UNMINED)) && provedAgain.length === 0,
-       `★★★ verified once, kept: Verify again asks none of the ${minedIds.length} proofs it verified, only the unmined step's (${provedAgain.length} asked again)`)
-    ok(third.some(q => q.host === WOC),
-       `★★★ WhatsOnChain refusing, as its 429 reaches a page: the egg still reads as waiting for a block, not "Failed to fetch" (${await lineOf(newEgg)})`)
+    await sleep(1500)
+    ok(await walked(newEgg, `✓ proved back to the first egg, ${ES} steps`), `Verify again: the second egg proved (${await lineOf(newEgg)})`)
+    const third = requests.slice(againVerify).filter(q => q.method !== 'OPTIONS')
+    const readAgain = third.filter(q => /\/hex$/.test(new URL(q.url).pathname))
+    ok(walkedBack(third).length === 0 && readAgain.every(q => q.url.includes(`/tx/${newEgg.txId}/hex`)),
+       `★★★ verified once, kept: Verify again asks no proof, and reads only the card's own transaction, to hold its script to the chain (${third.length} calls: ${third.map(q => new URL(q.url).pathname).join(' · ')})`)
+    // WhatsOnChain refusing, as its 429 reaches a page, on a proof the walk asks: the phoenix's hatch's egg's birth's,
+    // which BananaBlocks does not have; the phoenix no longer kept, its egg still kept
+    const birthProof = proofs.get(genesisId)
+    proofs.delete(genesisId)
+    await ev(`(() => { const m = JSON.parse(localStorage.getItem('${KEPT}') ?? '{}'); delete m['${hatchedOne}']; localStorage.setItem('${KEPT}', JSON.stringify(m)); return 1 })()`)
+    await go(BASE); await walletShown()
+    await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
+    await until(settled, 120000)
+    const fourth = requests.length
+    await verify(phoenix)
+    const refusedOk = await walked(phoenix, `⏳ waiting for a block, ${PS} steps back to the first egg`)
+    ok(refusedOk && requests.slice(fourth).some(q => q.host === WOC && /\/proof\/tsc$/.test(new URL(q.url).pathname)),
+       `★★★ WhatsOnChain refusing, as its 429 reaches a page: the hatch's egg's birth's proof not found, the phoenix reads as waiting, not "Failed to fetch" (${await lineOf(phoenix)})`)
+    proofs.set(genesisId, birthProof)
     wocDown = false
   }
 
@@ -1216,6 +1229,7 @@ try {
   const coin19 = (label) => [{ utxo: { txId: sha(label), outputIndex: 0, satoshis: 1_000_000, script: '' } }]
   const changeOf19 = (r) => [{ utxo: { txId: r.tx.txid(), outputIndex: r.changeVout, satoshis: r.tx.outputs[r.changeVout].value, script: '' } }]
   let height19 = 970000
+  const ids19Extra = []
   const mined19 = (tx) => {
     const id = tx.txid(), h = ++height19, hash = sha(`block ${h}`)
     raw.set(id, tx.hex()); blocks.set(id, { blockheight: h, blocktime: MTP - 86400, blockhash: hash })
@@ -1254,10 +1268,17 @@ try {
   planted19.inputs[0].script = Uint8Array.from(EB.transferUnlock(planted19, 0, { ownerKey: first19, newOwnerPubKey: Array.from(first19.publicKey()), lockBytes: from19.lockBytes, sourceSatoshis: from19.satoshis }))
   CB.signFunding(planted19, first19, fund19, 1)
   mined19(planted19)
+  const soon1 = await CB.buildTemplateTx({ key: pub19, funding: coin19('soon tx1 19'), template: { tokenName: 'Not yet in a block', tokenRules: '0003000000000001', covenantScript: '' } })
+  raw.set(soon1.tx1Id, soon1.tx.hex())
+  const soonGen = await CB.buildGenesisTx({ key: pub19, funding: changeOf19(soon1), tx1Id: soon1.tx1Id, mintCount: 1 })
+  soonGen.txId = soonGen.tx2Id
+  raw.set(soonGen.txId, soonGen.tx.hex())
+  ids19Extra.push(soon1.tx1Id, soonGen.txId)
   const rec19 = (txId, i, collectionId, name, extra = {}) => ({ txId, outputIndex: i, collectionId, stateData: '', collectionName: name, status: 'active', addedAt: addedAt(), ...extra })
   const ed19 = (tx, i) => ({ kind: 'edition', lockHex: toHex(tx.outputs[i].script), publisherPubKeyHashHex: toHex(pub19.hash160()), publisherFeeSats: 500, holderFeeSats: 1500 })
   const held19 = [rec19(toWallet.txId, 0, nft1.tx1Id, 'A history'), rec19(unminedNft.txId, 0, nft1.tx1Id, 'A history'),
-    rec19(edCopy.txId, 1, ed1.tx1Id, 'Editions', ed19(edCopy.tx, 1)), rec19(planted19.txid(), 2, ed1.tx1Id, 'Editions', ed19(planted19, 2))]
+    rec19(edCopy.txId, 1, ed1.tx1Id, 'Editions', ed19(edCopy.tx, 1)), rec19(planted19.txid(), 2, ed1.tx1Id, 'Editions', ed19(planted19, 2)),
+    rec19(soonGen.txId, 0, soon1.tx1Id, 'Not yet in a block')]
   await ev(`localStorage.setItem('fxw:tokens', ${JSON.stringify(JSON.stringify(held19))}), 1`)
   await go(BASE); await walletShown()
   await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
@@ -1266,8 +1287,8 @@ try {
   ok(await until(`${verifyOf(toWallet.txId, 0)} != null && ${verifyOf(planted19.txid(), 2)} != null`, 20000), 'each copy of a collection with its Verify')
   // The status line is shared with the wallet's own work in the background ("Balance updated."): every line it shows
   // is recorded from the press, and Verify's is the first of its kinds; each Verify ends before the next is pressed
-  const VERIFY_LINE = /^(✅ Proved|⏳ Every step checked|❌ Not proved|Verify failed)/
-  const ids19 = new Set([nft1.tx1Id, nftGen.tx2Id, toFirst.txId, toWallet.txId, unminedNft.txId, ed1.tx1Id, edGen.txId, edCopy.txId, planted19.txid()])
+  const VERIFY_LINE = /^(✅ Proved|⏳ Every step checked|⏳ Minted|❌ Not proved|Verify failed)/
+  const ids19 = new Set([nft1.tx1Id, nftGen.tx2Id, toFirst.txId, toWallet.txId, unminedNft.txId, ed1.tx1Id, edGen.txId, edCopy.txId, planted19.txid(), ...ids19Extra])
   const verified = async (txId, i) => {
     await ev(`(() => { const s = document.getElementById('status'); window.__said = []; window.__seen?.disconnect()
       window.__seen = new MutationObserver(() => window.__said.push(s.textContent)); window.__seen.observe(s, { childList: true, characterData: true, subtree: true }); return 1 })()`)
@@ -1282,9 +1303,10 @@ try {
   const v1 = await verified(toWallet.txId, 0)
   ok(v1.said === '✅ Proved back to its collection’s genesis, 2 steps (“A history”).', `★★★ an NFT two transfers from its genesis: ${v1.said}`)
   const p1 = proofsIn(v1.asked)
-  ok(p1.length === 3 && [nftGen.tx2Id, toFirst.txId, toWallet.txId].every(id => p1.includes(id)), `★★ every step's proof asked, once each: ${p1.length}`)
+  ok(p1.length === 1 && p1[0] === nftGen.tx2Id, `★★★ one Merkle proof asked, the genesis's; none for the steps between (${p1.length})`)
   const v2 = await verified(unminedNft.txId, 0)
-  ok(v2.said === '⏳ Every step checked, 1 step back to its collection’s genesis; waiting for a block (“A history”).', `★ the genesis's second NFT, given in a transfer not yet in a block: ${v2.said}`)
+  ok(v2.said === '✅ Proved back to its collection’s genesis, 1 step (“A history”).' && proofsIn(v2.asked).length === 0,
+     `★★ the genesis's second NFT, given in a transfer not yet in a block: proved as it stands, the genesis's proof already read (${v2.said})`)
   const v3 = await verified(edCopy.txId, 1)
   ok(v3.said === '✅ Proved back to its collection’s genesis, 1 step (“Editions” · fees 500/1500 sats).', `★★★ an edition's copy, replicated to this wallet: ${v3.said}`)
   const v4 = await verified(planted19.txid(), 2)
@@ -1292,13 +1314,14 @@ try {
      `★★★ an edition's script written into a transfer's own output, every Merkle path real: ${v4.said}`)
   const kept19 = await ev(`JSON.parse(localStorage.getItem('fxw:nftproved:${nft1.tx1Id}') ?? '{}')`)
   ok(kept19[`${toWallet.txId}:0`]?.[0] === 2 && kept19[`${toFirst.txId}:0`]?.[0] === 1 && kept19[`${nftGen.tx2Id}:0`]?.[0] === 0 && kept19[`${nftGen.tx2Id}:1`]?.[0] === 0 &&
-     kept19[`${unminedNft.txId}:0`] == null && Object.keys(kept19).length === 4,
-     `every step proved kept, with its steps from the genesis; the one waiting not (${Object.keys(kept19).length} kept)`)
+     kept19[`${unminedNft.txId}:0`]?.[0] === 1 && Object.keys(kept19).length === 5,
+     `every step proved kept, with its steps from the genesis, the one not yet in a block too (${Object.keys(kept19).length} kept)`)
   const v5 = await verified(toWallet.txId, 0)
   ok(v5.said === v1.said && proofsIn(v5.asked).length === 0, `★★★ verified once, kept: Verify again asks no proof (${proofsIn(v5.asked).length} asked) and says ${v5.said}`)
   const v6 = await verified(unminedNft.txId, 0)
-  const p6 = proofsIn(v6.asked)
-  ok(v6.said === v2.said && p6.length >= 1 && p6.every(id => id === unminedNft.txId), `Verify again on the one waiting: only its own proof asked again (${p6.length})`)
+  ok(v6.said === v2.said && proofsIn(v6.asked).length === 0, `Verify again on the one not yet in a block: kept, nothing asked (${proofsIn(v6.asked).length})`)
+  const v7 = await verified(soonGen.txId, 0)
+  ok(v7.said === '⏳ Minted in its collection’s genesis; the genesis is waiting for a block (“Not yet in a block”).', `★ a collection's genesis not yet in a block: ${v7.said}`)
 } catch (e) {
   fail++; console.log('  ✗ ' + e.message)
 }

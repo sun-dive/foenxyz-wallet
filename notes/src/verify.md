@@ -4,8 +4,8 @@ Checks that a PHAR LAP token (an NFT) or edition is a genuine member of its coll
 
 - `verifyTokenLineage`, the quick check Check Incoming runs on its own: the token's TX1 carries a template, and its
   immediate parent (input 0's source) is a token of the same collection, or not a token at all (a genesis mint).
-- `verifyTokenHistory`, what Verify runs: every step back to the collection's genesis, each in its block by its Merkle
-  proof (PLAN.md Addendum C: "Optional deep verify walks the descent"). His words: *"The verify button is supposed to
+- `verifyTokenHistory`, what Verify runs: every step back to the collection's genesis, and the genesis in its block by
+  its Merkle proof (PLAN.md Addendum C: "Optional deep verify walks the descent"). His words: *"The verify button is supposed to
   be a real check, checking one step proves nothing."*
 
 ⚠⚠ ONE STEP DOES NOT PROVE A TOKEN. An edition's covenant writes the outputs it names, and the outputs after them are
@@ -292,8 +292,8 @@ export async function verifyTokenHistory(tokenTx: Tx, outputIndex: number, deps,
     collectionId?: string; isEdition?: boolean; collectionName?: string; terms? }>
 ```
 
-Proves an NFT or edition genuine as the MPT wallet did: an unforged history, back from its outpoint through input 0,
-to its collection's genesis, each transaction in its block by its Merkle proof. His words: *"The wallet is supposed to
+Proves an NFT or edition genuine: an unforged history, back from its outpoint through input 0, to its collection's
+genesis, and the genesis in its block by its Merkle proof. His words: *"The wallet is supposed to
 actually be able to verify the token just as the MPT token wallet could."*
 
 `deps`:
@@ -301,8 +301,7 @@ actually be able to verify the token just as the MPT token wallet could."*
 | Call | Answer |
 |---|---|
 | `getRawTransaction(txid)` | the transaction; it must hash to `txid` |
-| `getProof(txid)` | `{ txId, blockHeight, merkleRoot, path }`, or null when not yet in a block |
-| `getHeader(height)` | `{ merkleRoot }` |
+| `getProof(txid)` | the genesis's only: `{ txId, blockHeight, merkleRoot, path }`, the root its block's header gives; null when not yet in a block |
 
 First the collection: its TX1 must hash to its id and carry a template, and an edition's must commit a covenant.
 
@@ -320,14 +319,16 @@ Each step back:
 A copy minted from a coin fails at the coin, which is not a token. A copy written into a spender's own output fails
 where it was written: it is not where that spend puts one.
 
-Once the history holds back to the genesis, each step's Merkle proof is checked, from the genesis forward. It must be
-that transaction's own, its path must reach its root, and the root must be its block's. A transaction not yet in a
-block makes the result "waiting", never "not proved".
+Once the history holds back to the genesis, the genesis's Merkle proof is checked: it must be that transaction's own,
+and its path must reach the root of its block's header. His words: *"Why do we need the block root or header? That is only relavant if we think the block explorer is
+lying."* · *"The only block header that is needed is the genesis tx where we check the header and prove the genesis tx
+was in that block"* No step between asks for a proof, so
+a step not yet in a block is proved as it stands (unconfirmed is fine). Only a genesis not yet in a block makes the
+result "waiting", never "not proved".
 
 Verified once, kept. `known(collectionId)` gives the collection's outpoints already proved (`has`, `get` → its steps
 from the genesis); the walk stops at one, and nothing below it is read again. They are kept per collection, because a
 known outpoint is not checked again as a token of the collection. It gives back `proved`: every outpoint it proved,
-with its steps and its script, for the caller to keep. A walk waiting for a block still gives back what below it is
-proved.
+with its steps and its script, for the caller to keep. A walk waiting for its genesis's block keeps nothing.
 
 `steps` counts the spends from the genesis; a reason names the first thing that fails.

@@ -2116,7 +2116,6 @@ function nftKeepProved(collectionId, proved) {
 const nftHistoryDeps = {
   getRawTransaction: (id) => provider.getSourceTransaction(id),
   getProof: fxOnce((id) => provider.getMerkleProof(id)),
-  getHeader: fxOnce((height) => provider.getBlockHeader(height)),
 }
 
 async function onVerify(txId, outputIndex) {
@@ -2130,7 +2129,7 @@ async function onVerify(txId, outputIndex) {
     const tail = of ? ` (${of})` : ''
     const steps = (n) => `${n} step${n === 1 ? '' : 's'}`
     if (r.result === 'proved') setStatus(`✅ ${r.steps === 0 ? 'Proved: minted in its collection’s genesis' : `Proved back to its collection’s genesis, ${steps(r.steps)}`}${tail}.`, 'ok')
-    else if (r.result === 'waiting') setStatus(`⏳ Every step checked, ${steps(r.steps)} back to its collection’s genesis; waiting for a block${tail}.`, 'info')
+    else if (r.result === 'waiting') setStatus(`⏳ ${r.steps === 0 ? 'Minted in its collection’s genesis' : `Every step checked, ${steps(r.steps)} back to its collection’s genesis`}; the genesis is waiting for a block${tail}.`, 'info')
     else setStatus(`❌ Not proved: ${r.reason}${tail}`, 'error')
   } catch (e) {
     setStatus(`Verify failed: ${(e).message}`, 'error')
@@ -2918,7 +2917,6 @@ function fxOnce(find) {
 const fxWalkDeps = {
   getTx: (id) => provider.getSourceTransaction(id),
   getProof: fxOnce((id) => provider.getMerkleProof(id)),
-  getHeader: fxOnce((height) => provider.getBlockHeader(height)),
   getBlockOf: fxOnce((id) => provider.getTxConfirmation(id)),
   getHeaderBytes: (hash) => provider.getBlockHeaderBytes(hash),
 }

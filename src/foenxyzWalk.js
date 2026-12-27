@@ -44,13 +44,22 @@ export function targetOf(header) {
 
 export const hasWork = (header) => BigInt('0x' + toHex(reversed(dsha256(header)))) <= targetOf(header)
 
+const rootOf = (header) => toHex(reversed(header.subarray(36, 68)))
+
 async function hatchHeaderFault(header, egg, deps) {
   if (header.length !== 80) return 'its hatch brought no 80-byte header'
   const born = egg.state.born.every((b) => b === 0) ? egg.txid : toHex(reversed(egg.state.born))
+  const proof = await deps.getProof(born)
+  if (proof == null) return 'waiting'
+  if (proof.txId !== born) return `its egg's birth, ${short(born)}, has another transaction's Merkle proof`
+  const inBlockOf = (h) => verifyMerkleProof({ txId: born, path: proof.path, merkleRoot: rootOf(h) })
   const block = await deps.getBlockOf(born)
   if (block?.blockHash == null) return `its egg's birth, ${short(born)}, is in no block`
-  if (toHex(reversed(dsha256(header))) === block.blockHash) return null
+  if (toHex(reversed(dsha256(header))) === block.blockHash) {
+    return inBlockOf(header) ? null : `its egg's birth's Merkle proof does not reach its block's root`
+  }
   const own = await deps.getHeaderBytes(block.blockHash)
+  if (!inBlockOf(own)) return `its egg's birth's Merkle proof does not reach its block's root`
   if (toHex(header.subarray(4, 36)) !== toHex(own.subarray(4, 36))) {
     return `its hatch's header is not its egg's block, ${block.blockHeight}, nor a block lost beside it`
   }
@@ -75,8 +84,6 @@ export async function walkFoenxyz(outpoint, deps, { genesis = FOENXYZ_GENESIS, s
     if (proof == null) return 'waiting'
     if (proof.txId !== id) return `${short(id)}'s Merkle proof is another transaction's`
     if (!verifyMerkleProof(proof)) return `${short(id)}'s Merkle proof does not reach its block's root`
-    const header = await deps.getHeader(proof.blockHeight)
-    if (header?.merkleRoot !== proof.merkleRoot) return `${short(id)}'s Merkle root is not block ${proof.blockHeight}'s`
     return null
   }
 
@@ -96,11 +103,14 @@ export async function walkFoenxyz(outpoint, deps, { genesis = FOENXYZ_GENESIS, s
         fault ??= `output ${vout} of ${short(txid)} is not where ${SPEND_NAME[spend] ? `a ${SPEND_NAME[spend]}` : 'its spend'} puts a token`
         continue
       }
+      let birthWaits = false
       if (spend === 3) {
         const wrong = await hatchHeaderFault(Uint8Array.from(foenxyzUnlockPush(chunks, 'header').data ?? []), { txid: id, state }, deps)
-        if (wrong != null) { fault ??= wrong; continue }
+        if (wrong != null && wrong !== 'waiting') { fault ??= wrong; continue }
+        birthWaits = wrong === 'waiting'
       }
-      const r = await from(id, input.vout, depth + 1)
+      const back = await from(id, input.vout, depth + 1)
+      const r = back.result === 'proved' && birthWaits ? { result: 'waiting', steps: back.steps, waiting: 1 } : back
       if (r.result === 'proved') return r
       if (best == null || RANK[r.result] > RANK[best.result]) best = r
     }
@@ -114,12 +124,17 @@ export async function walkFoenxyz(outpoint, deps, { genesis = FOENXYZ_GENESIS, s
     const tx = await txOf(txid)
     if (tx == null) return fail(forged(txid), depth)
     if (parseFoenxyzScript(tx.outputs[vout]?.script ?? new Uint8Array(0)) == null) return fail(`output ${vout} of ${short(txid)} is not a foenxyz token`, depth)
-    const back = `${txid}:${vout}` === genesis ? { result: 'proved', steps: -1, waiting: 0 } : await parentOf(tx, txid, vout, depth)
-    if (back.result === 'not proved') return back
-    const own = await inBlock(txid)
-    if (own != null && own !== 'waiting') return fail(own, depth)
-    const waiting = (back.waiting ?? 0) + (own === 'waiting' ? 1 : 0)
-    if (waiting > 0) return { result: 'waiting', steps: back.steps + 1, waiting }
+    let back
+    if (at === genesis) {
+      const own = await inBlock(txid)
+      if (own === 'waiting') return { result: 'waiting', steps: 0, waiting: 1 }
+      if (own != null) return fail(own, depth)
+      back = { result: 'proved', steps: -1 }
+    } else {
+      back = await parentOf(tx, txid, vout, depth)
+      if (back.result === 'not proved') return back
+      if (back.result === 'waiting') return { result: 'waiting', steps: back.steps + 1, waiting: 1 }
+    }
     proven.set(at, [back.steps + 1, toHex(tx.outputs[vout].script)])
     return { result: 'proved', steps: back.steps + 1 }
   }
