@@ -479,7 +479,7 @@ try {
   ok(h?.phase === 2 && toHex(h.traits) === toHex(B.hatchTraits(new Uint8Array(F.FOENXYZ_TRAITS).fill(63), HEADER)) && h.hatched === MTP - 1 && toHex(h.born) === toHex(Buffer.from(birth, 'hex').reverse()) &&
      hatched.tx.locktime === MTP - 1 && /^✅ Hatched/.test(hatched.status),
      `★★ Hatch: its block's real header read from BananaBlocks, its traits that header's dice, hatched at the network's time (${hatched.status})`)
-  ok(await until(`/Phoenix · generation 1 · stage 0 of 21/.test(${cardOf(hatched.id)}?.textContent ?? '')`), 'its card is a phoenix now')
+  ok(await until(`/Phoenix · generation 1 · just hatched/.test(${cardOf(hatched.id)}?.textContent ?? '')`), 'its card is a phoenix now')
 
   const stranger = Signer.fromPrivateKey(new Uint8Array(32).fill(23)).publicKey()
   await ev(`document.getElementById('sendPubKey').value = '${toHex(stranger)}', 1`)

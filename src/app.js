@@ -3037,7 +3037,7 @@ function fxFacts(t, s) {
   const burst = s.stage < FX_STAGES ? 'bursts once fully grown'
     : (fxWhen(s.advanced) == null ? 'ready to burst' : `bursts ${fxWhen(s.advanced)}`)
   return {
-    title: `Phoenix · generation ${s.generation} · stage ${s.stage} of ${FX_STAGES}`,
+    title: `Phoenix · generation ${s.generation} · ${s.stage === 0 ? 'just hatched' : `stage ${s.stage} of ${FX_STAGES}`}`,
     lines: [s.price > 0 ? `for sale at ${sats(s.price)}` : 'not for sale', advance, burst],
     traits: 'traits',
   }
