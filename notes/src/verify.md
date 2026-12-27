@@ -1,36 +1,26 @@
 # src/verify.js
 
-PHAR LAP lightweight token verification.
+Checks that a PHAR LAP token (an NFT) or edition is a genuine member of its collection, two ways:
 
-Verifies that a token output is a legitimate member of its collection (PLAN.md Addendum
-A/C/D — "genesis + immediate parent"):
-  1. The token references a TX1 whose tx actually contains a TEMPLATE output (collection anchor).
-  2. Its immediate parent (Input 0's source) is either:
-       - a same-collection TOKEN output  → a transfer/edition descendant, OR
-       - not a token                      → this is a genesis mint (a root of the collection).
-  3. Optionally, the relevant tx is confirmed (a merkle proof checks out against a header source).
+- `verifyTokenLineage`, the quick check Check Incoming runs on its own: the token's TX1 carries a template, and its
+  immediate parent (input 0's source) is a token of the same collection, or not a token at all (a genesis mint).
+- `verifyTokenHistory`, what Verify runs: every step back to the collection's genesis, each in its block by its Merkle
+  proof (PLAN.md Addendum C: "Optional deep verify walks the descent"). His words: *"The verify button is supposed to
+  be a real check, checking one step proves nothing."*
 
-Dependencies are injected so the logic is unit-testable offline and the proof source is pluggable.
-In use, `walletProvider` supplies all three: raw transactions, merkle proofs, and block headers from
-two independent relays. No extra infrastructure, and no indexer.
+⚠⚠ ONE STEP DOES NOT PROVE A TOKEN. An edition's covenant writes the outputs it names, and the outputs after them are
+  the spender's own. So a spender can write an edition's script into an output of their own, and that copy can then be
+  spent as an edition, every Merkle path real: jetmora's SV interpreter accepts both spends (test/token-history.mjs).
+  One step back, the copy's parent is a real edition; only where that spend put it tells the copy apart. An NFT has no
+  covenant at all: its owner writes any outputs. So the quick check passes a copy written into a spender's output, and
+  only the walk proves a token.
 
-★★★ AND DEPTH ONE IS THE DESIGN, NOT A SHORTCUT. It is worth saying plainly, because the obvious
-  reading is that a "full lineage walk" is the rigorous version and this is a cheap approximation.
-  The opposite is true here.
+Dependencies are injected so the logic is testable offline and the proof source is pluggable. In use, `walletProvider`
+supplies raw transactions, Merkle proofs and block headers, BananaBlocks first and WhatsOnChain when it does not
+answer. No indexer.
 
-  ⇒ A token whose rules live only in an indexer's interpretation has nothing enforcing them at spend
-    time, so every verifier must replay the ENTIRE history to agree on what is valid - work that grows
-    with every transfer, for ever, and that every client repeats.
-  ⇒ These tokens are held by a MINER-ENFORCED COVENANT (`./covenant`). The script verifies its own
-    sighash preimage and forces the spending transaction's outputs, reconstructing the successor from
-    its own bytes. Consensus therefore enforced the structure AT EVERY SPEND, and a miner checked it.
-
-  ⇒ So establishing that the immediate parent is a same-collection token establishes that the
-    covenant ran. Walking further back re-verifies what the script already guaranteed and the network
-    already validated. It would cost more and prove nothing additional.
-
-Covenant matching (the token's locking-script covenant equals TX1's committed covenant) is
-added by `verifyEditionCovenant` below; this function covers the lineage itself.
+`verifyEditionCovenant` checks one edition's script against TX1's committed covenant; `verifyTokenHistory` makes that
+check at every step.
 
 ## parentIdOf
 
@@ -172,7 +162,7 @@ export interface EditionVerifyResult {
 }
 ```
 
-─── Edition covenant binding (O(1), no lineage walk) ───────────────
+─── Edition covenant binding ───────────────────────────────────────
 
 ## bytesEqual
 
@@ -192,9 +182,10 @@ export async function verifyEditionCovenant(
 
 Prove a token's locking script is byte-for-byte the covenant TX1 committed for its collection — i.e. it
 enforces collection T's genuine, immutable rules (real publisher fee + split), not a look-alike with altered
-economics. This is O(1): the covenant is consensus-enforced forward and TX1 commits the template, so a single
-byte-match against TX1 IS the proof of "matches genesis" — no lineage walk (the MPT thesis: bind to genesis,
-don't trace every hop).
+economics.
+
+⚠ It does not prove the edition descends from its genesis: a copy written into a spender's own output carries the
+same bytes. `verifyTokenHistory` makes this check at every step and walks the descent.
 
 Every edition's script = the committed template with only two identity fields spliced in (tx1Ref @7, owner
 @40), so we reconstruct the expected script from TX1's template and compare. The v2 holder-set price is
@@ -219,3 +210,124 @@ genuine edition is reconstructible from the collection's committed template plus
 At `const in0 = tokenTx.inputs[0]`:
 
 Genuine. Genesis = this token's tx spends TX1 directly (the publisher's original mint).
+
+─── A token's whole history ─────────────────────────────────────────
+
+## HISTORY_STEPS
+
+```ts
+const HISTORY_STEPS = 100000
+```
+
+A history longer than this is not followed.
+
+## shortId
+
+```ts
+const shortId = (id: string): string
+```
+
+A txid's first 10 characters, as a reason names it.
+
+## EDITION_PUTS
+
+```ts
+const EDITION_PUTS: Record<'replicate' | 'transfer' | 'burn', number[]>
+```
+
+Where each spend of an edition puts an edition, as its covenant writes the outputs it names:
+
+| Spend | Edition outputs |
+|---|---|
+| replicate | 0 (the edition back) and 1 (the copy) |
+| transfer | 0 |
+| burn | none |
+
+The outputs after those are the spender's own, so an edition's script anywhere else is not an edition. An NFT's
+transfer puts the token at output 0 only (Addendum C: each transfer spends its parent as input 0). `SPEND_WORD` names
+each spend in a reason.
+
+## pushedBytes
+
+```ts
+function pushedBytes(chunk): number[] | null
+```
+
+The bytes a chunk pushes: OP_0 none, OP_1NEGATE 0x81, OP_1 to OP_16 their number; null for an opcode that pushes
+nothing.
+
+## editionSpendOf
+
+```ts
+export function editionSpendOf(unlock: Uint8Array): 'replicate' | 'transfer' | 'burn' | null
+```
+
+An edition's spend, read from its unlock as its covenant reads it. After its prefix the covenant takes the item below
+the preimage (`3 OP_ROLL`), which is the unlock's second-to-last push, since an unlock is pushes only. Read as a
+number, 2 is a burn (`OP_2 OP_NUMEQUAL`); otherwise true is a transfer and false a replication (`OP_IF`). So a number
+written with extra zero bytes reads as the covenant reads it, and negative zero is false.
+
+## memberOf
+
+```ts
+function memberOf(out): { collectionId: string; isEdition: boolean; ownerPubKeyHex?: string; terms? } | null
+```
+
+What an output is: an edition (its covenant's fields), a token (its PushDrop fields), or neither.
+
+## templateOf
+
+```ts
+function templateOf(tx1): TemplateFields | null
+```
+
+The template a collection's TX1 carries, or null.
+
+## verifyTokenHistory
+
+```ts
+export async function verifyTokenHistory(tokenTx: Tx, outputIndex: number, deps, { known = null } = {}):
+  Promise<{ result: 'proved' | 'waiting' | 'not proved'; steps: number; waiting?: number; reason?: string;
+    proved: [outpoint: string, steps: number, script: string][];
+    collectionId?: string; isEdition?: boolean; collectionName?: string; terms? }>
+```
+
+Proves an NFT or edition genuine as the MPT wallet did: an unforged history, back from its outpoint through input 0,
+to its collection's genesis, each transaction in its block by its Merkle proof. His words: *"The wallet is supposed to
+actually be able to verify the token just as the MPT token wallet could."*
+
+`deps`:
+
+| Call | Answer |
+|---|---|
+| `getRawTransaction(txid)` | the transaction; it must hash to `txid` |
+| `getProof(txid)` | `{ txId, blockHeight, merkleRoot, path }`, or null when not yet in a block |
+| `getHeader(height)` | `{ merkleRoot }` |
+
+First the collection: its TX1 must hash to its id and carry a template, and an edition's must commit a covenant.
+
+Each step back:
+
+1. reads the transaction and checks it hashes to its id;
+2. checks the output is a token of the collection, of the kind verified (an NFT's history is NFTs, an edition's
+   editions);
+3. for an edition, checks its script is byte for byte the covenant TX1 committed, with its own owner;
+4. stops when input 0 spends an output of TX1: that transaction is the genesis. TX1's outputs are the publisher's, so
+   only the publisher can mint one;
+5. otherwise checks the output is where input 0's spend puts one (`EDITION_PUTS`; an NFT's transfer, output 0), and
+   steps back to input 0's outpoint.
+
+A copy minted from a coin fails at the coin, which is not a token. A copy written into a spender's own output fails
+where it was written: it is not where that spend puts one.
+
+Once the history holds back to the genesis, each step's Merkle proof is checked, from the genesis forward. It must be
+that transaction's own, its path must reach its root, and the root must be its block's. A transaction not yet in a
+block makes the result "waiting", never "not proved".
+
+Verified once, kept. `known(collectionId)` gives the collection's outpoints already proved (`has`, `get` → its steps
+from the genesis); the walk stops at one, and nothing below it is read again. They are kept per collection, because a
+known outpoint is not checked again as a token of the collection. It gives back `proved`: every outpoint it proved,
+with its steps and its script, for the caller to keep. A walk waiting for a block still gives back what below it is
+proved.
+
+`steps` counts the spends from the genesis; a reason names the first thing that fails.

@@ -1892,34 +1892,56 @@ function onTokenBackupSave(): void
 async function onTokenBackupRestore(): Promise<void>
 ```
 
+## nftProved
+
+```ts
+function nftProved(collectionId: string): Map<string, [steps: number, scriptHash: string]>
+```
+
+Verified once, kept: the outpoints Verify proved back to a collection's genesis, each with its steps from it and its
+script's hash, in `localStorage` under `fxw:nftproved:<collection>` (`nftProvedKey`), read once a page (`nftProvedKept`).
+
+## nftKnown
+
+```ts
+const nftKnown = (collectionId: string) => ({ has, get })
+```
+
+A collection's kept outpoints, as `verifyTokenHistory` asks for them.
+
+## nftKeepProved
+
+```ts
+function nftKeepProved(collectionId: string, proved: [outpoint: string, steps: number, script: string][]): void
+```
+
+Keeps what a Verify proved; writes only when something is new.
+
+## nftHistoryDeps
+
+```ts
+const nftHistoryDeps = { getRawTransaction, getProof, getHeader }
+```
+
+The chain, as Verify reads it, through the wallet's one queue. A proof or header found is kept for the page's life
+(`fxOnce`); one not found is asked again the next time.
+
 ## onVerify
 
 ```ts
 async function onVerify(txId: string, outputIndex: number): Promise<void>
 ```
 
-─── verify ─────────────────────────────────────────────────────────
+Verify on an NFT or edition: its whole history back to its collection's genesis (`verifyTokenHistory`), his words:
+*"The verify button is supposed to be a real check, checking one step proves nothing."* What it proves is kept, so
+Verify again asks only what is not yet proved. Its line:
 
-At `const out = tx.outputs[outputIndex]`:
-
-Edition covenant: O(1) bind to the collection — byte-match the token's covenant against the template
-TX1 committed (proves genuine, immutable rules; no lineage walk needed — see verify.js / MPT thesis).
-
-At `` let anchor = `TX1 ${short(r.collectionId ?? '')}` ``:
-
-Provenance: the collection's on-chain anchor (TX1) — its txid + when it was mined (best-effort).
-
-At `} catch {`:
-
-provenance is best-effort
-
-At `let name = ''`:
-
-Read collection name from TX1 for display.
-
-At `} catch {`:
-
-ignore
+| Result | Line |
+|---|---|
+| proved | ✅ Proved back to its collection's genesis, N steps ("name" · fees, for an edition). |
+| proved, minted in the genesis | ✅ Proved: minted in its collection's genesis ("name"). |
+| waiting | ⏳ Every step checked, N steps back to its collection's genesis; waiting for a block ("name"). |
+| not proved | ❌ Not proved: the reason ("name") |
 
 ## viewerUrl
 

@@ -22,7 +22,9 @@
  * token given to it is built here by another key. Each card's walk back to the first egg runs on the chain as it was
  * recorded once (test/foenxyz-walk-vectors.json, local; without it that part is skipped, and says so). A phoenix's buy
  * link: its holder's Share copies it, and opened in the wallet it shows the bird where it is now, followed while its
- * seller holds it, with Buy; the buy the page broadcast is judged whole.
+ * seller holds it, with Buy; the buy the page broadcast is judged whole. And Verify on a collection's NFT and edition:
+ * every step back to its collection's genesis, a copy written into a spender's own output not proved, each step's proof
+ * asked once and kept.
  *
  *   node test/foenxyz-browser.mjs [--shots <folder>]        (CHROMIUM=/path/to/chromium to choose the browser)
  */
@@ -35,7 +37,7 @@ import { dirname, join, extname, normalize, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { link } from './link.mjs'
-import { Signer } from '../impl/js/signer.mjs'
+import { Signer, txidToWire } from '../impl/js/signer.mjs'
 import { toHex } from '../impl/js/bytes.mjs'
 import { Tx } from '../impl/js/transaction.mjs'
 import { LockingScript } from '../impl/js/script.mjs'
@@ -48,8 +50,12 @@ const shotsAt = process.argv.indexOf('--shots')
 const SHOTS = shotsAt > 0 ? resolve(process.argv[shotsAt + 1]) : null
 
 const linked = mkdtempSync(join(tmpdir(), 'fxw-'))
-for (const m of ['foenxyz', 'foenxyzBuilder', 'tokenCodec', 'foenxyzWalk', 'discussion', 'sellerNote']) await link({ entryPoints: [join(ROOT, 'src', `${m}.js`)], outfile: join(linked, `${m}.mjs`) })
+for (const m of ['foenxyz', 'foenxyzBuilder', 'tokenCodec', 'foenxyzWalk', 'discussion', 'sellerNote', 'collectionBuilder', 'transfer', 'editionBuilder', 'covenant']) await link({ entryPoints: [join(ROOT, 'src', `${m}.js`)], outfile: join(linked, `${m}.mjs`) })
 const F = await import(pathToFileURL(join(linked, 'foenxyz.mjs')).href)
+const CB = await import(pathToFileURL(join(linked, 'collectionBuilder.mjs')).href)
+const TR = await import(pathToFileURL(join(linked, 'transfer.mjs')).href)
+const EB = await import(pathToFileURL(join(linked, 'editionBuilder.mjs')).href)
+const CV = await import(pathToFileURL(join(linked, 'covenant.mjs')).href)
 const B = await import(pathToFileURL(join(linked, 'foenxyzBuilder.mjs')).href)
 const TC = await import(pathToFileURL(join(linked, 'tokenCodec.mjs')).href)
 const W = await import(pathToFileURL(join(linked, 'foenxyzWalk.mjs')).href)
@@ -1204,6 +1210,95 @@ try {
     const v = judged([caseOf(cast18, 0, walletLock, COIN18.value), caseOf(toAll, 0, walletLock, cast18.outputs[cast18.outputs.length - 1].value)])
     ok(v.every(x => x.ok), `★★ the announcement and the post to everyone, judged whole: ${v.filter(x => x.ok).length} of ${v.length} inputs accepted`)
   }
+
+  console.log("19 · Verify on a collection's NFT and edition: every step back to its collection's genesis, through the wallet")
+  const pub19 = Signer.fromPrivateKey(new Uint8Array(32).fill(31)), first19 = Signer.fromPrivateKey(new Uint8Array(32).fill(32))
+  const coin19 = (label) => [{ utxo: { txId: sha(label), outputIndex: 0, satoshis: 1_000_000, script: '' } }]
+  const changeOf19 = (r) => [{ utxo: { txId: r.tx.txid(), outputIndex: r.changeVout, satoshis: r.tx.outputs[r.changeVout].value, script: '' } }]
+  let height19 = 970000
+  const mined19 = (tx) => {
+    const id = tx.txid(), h = ++height19, hash = sha(`block ${h}`)
+    raw.set(id, tx.hex()); blocks.set(id, { blockheight: h, blocktime: MTP - 86400, blockhash: hash })
+    headers.set(hash, { hash, height: h, merkleroot: id }); heights.set(h, { hash, height: h, merkleroot: id })
+    proofs.set(id, { index: 0, txOrId: id, target: id, nodes: [] })
+    return tx
+  }
+  const nft1 = await CB.buildTemplateTx({ key: pub19, funding: coin19('nft tx1 19'), template: { tokenName: 'A history', tokenRules: '0003000000000001', covenantScript: '' } })
+  mined19(nft1.tx)
+  const nftGen = await CB.buildGenesisTx({ key: pub19, funding: changeOf19(nft1), tx1Id: nft1.tx1Id, mintCount: 2 })
+  mined19(nftGen.tx)
+  const toFirst = await TR.buildTransferTx({ tokenSourceTx: nftGen.tx, tokenOutputIndex: 0, key: pub19, funding: coin19('to first 19'), recipientPubKeyHex: toHex(first19.publicKey()) })
+  mined19(toFirst.tx)
+  const toWallet = await TR.buildTransferTx({ tokenSourceTx: toFirst.tx, tokenOutputIndex: 0, key: first19, funding: coin19('to the wallet 19'), recipientPubKeyHex: pubKeyHex })
+  mined19(toWallet.tx)
+  const unminedNft = await TR.buildTransferTx({ tokenSourceTx: nftGen.tx, tokenOutputIndex: 1, key: pub19, funding: coin19('not yet mined 19'), recipientPubKeyHex: pubKeyHex })
+  raw.set(unminedNft.txId, unminedNft.tx.hex())
+  const TERMS19 = { publisherPubKeyHash: Array.from(pub19.hash160()), publisherFeeSats: 500, holderFeeSats: 1500, tokenSats: 1000 }
+  const tmpl19 = CV.buildEditionLock({ tx1Ref: new Array(32).fill(0), ownerPubKey: new Array(33).fill(0), ...TERMS19 })
+  const ed1 = await CB.buildTemplateTx({ key: pub19, funding: coin19('edition tx1 19'), outputSats: 1000,
+    template: { tokenName: 'Editions', tokenRules: TC.encodeTokenRules(0, 0, TC.RESTRICTION_REPLICABLE, 1), covenantScript: toHex(tmpl19.toBinary()) } })
+  mined19(ed1.tx)
+  const edGen = await EB.buildEditionGenesisTx({ key: pub19, funding: changeOf19(ed1), tx1Ref: ed1.tx1Id, terms: TERMS19, ownerPubKey: Array.from(first19.publicKey()), mintCount: 1 })
+  mined19(edGen.tx)
+  const at19 = (tx, i) => ({ txId: tx.txid(), outputIndex: i, satoshis: tx.outputs[i].value, lockBytes: Array.from(tx.outputs[i].script) })
+  const edCopy = await EB.buildReplicateTx({ edition: at19(edGen.tx, 0), buyerKey: first19, funding: coin19('replicate 19'), terms: TERMS19, ownerPubKey: Array.from(mine) })
+  mined19(edCopy.tx)
+  // A transfer of the holder's edition, the unlock over the final outputs, a copy for this wallet in an output of the spender's own
+  const from19 = at19(edCopy.tx, 0), fund19 = coin19('plant 19')
+  const planted19 = new Tx(2, [{ txid: txidToWire(from19.txId), vout: 0, script: new Uint8Array(0), sequence: 0xffffffff }], [], 0)
+  CB.addFunding(planted19, fund19)
+  planted19.outputs.push({ value: from19.satoshis, script: Uint8Array.from(CV.swapEditionOwner(from19.lockBytes, Array.from(first19.publicKey()))) })
+  planted19.outputs.push({ value: 1, script: first19.lockingScript() })
+  planted19.outputs.push({ value: from19.satoshis, script: Uint8Array.from(CV.swapEditionOwner(from19.lockBytes, Array.from(mine))) })
+  planted19.outputs.push({ value: 1_000_000 - 3000, script: first19.lockingScript() })
+  planted19.inputs[0].script = Uint8Array.from(EB.transferUnlock(planted19, 0, { ownerKey: first19, newOwnerPubKey: Array.from(first19.publicKey()), lockBytes: from19.lockBytes, sourceSatoshis: from19.satoshis }))
+  CB.signFunding(planted19, first19, fund19, 1)
+  mined19(planted19)
+  const rec19 = (txId, i, collectionId, name, extra = {}) => ({ txId, outputIndex: i, collectionId, stateData: '', collectionName: name, status: 'active', addedAt: addedAt(), ...extra })
+  const ed19 = (tx, i) => ({ kind: 'edition', lockHex: toHex(tx.outputs[i].script), publisherPubKeyHashHex: toHex(pub19.hash160()), publisherFeeSats: 500, holderFeeSats: 1500 })
+  const held19 = [rec19(toWallet.txId, 0, nft1.tx1Id, 'A history'), rec19(unminedNft.txId, 0, nft1.tx1Id, 'A history'),
+    rec19(edCopy.txId, 1, ed1.tx1Id, 'Editions', ed19(edCopy.tx, 1)), rec19(planted19.txid(), 2, ed1.tx1Id, 'Editions', ed19(planted19, 2))]
+  await ev(`localStorage.setItem('fxw:tokens', ${JSON.stringify(JSON.stringify(held19))}), 1`)
+  await go(BASE); await walletShown()
+  await ev("document.querySelector('.tab[data-tab=\"tokens\"]').click(), 1")
+  const copyRowOf = (txId, i) => `[...document.querySelectorAll('#tokens .token-ids')].find(x => x.querySelector('.copy-id[data-copy="${txId}"]') && x.textContent.endsWith(':${i}'))?.parentElement`
+  const verifyOf = (txId, i) => `[...(${copyRowOf(txId, i)}?.querySelectorAll('.actions button') ?? [])].find(b => b.textContent === 'Verify')`
+  ok(await until(`${verifyOf(toWallet.txId, 0)} != null && ${verifyOf(planted19.txid(), 2)} != null`, 20000), 'each copy of a collection with its Verify')
+  // The status line is shared with the wallet's own work in the background ("Balance updated."): every line it shows
+  // is recorded from the press, and Verify's is the first of its kinds; each Verify ends before the next is pressed
+  const VERIFY_LINE = /^(✅ Proved|⏳ Every step checked|❌ Not proved|Verify failed)/
+  const ids19 = new Set([nft1.tx1Id, nftGen.tx2Id, toFirst.txId, toWallet.txId, unminedNft.txId, ed1.tx1Id, edGen.txId, edCopy.txId, planted19.txid()])
+  const verified = async (txId, i) => {
+    await ev(`(() => { const s = document.getElementById('status'); window.__said = []; window.__seen?.disconnect()
+      window.__seen = new MutationObserver(() => window.__said.push(s.textContent)); window.__seen.observe(s, { childList: true, characterData: true, subtree: true }); return 1 })()`)
+    const from = requests.length
+    await ev(`${verifyOf(txId, i)}.click(), 1`)
+    await until(`window.__said.some(x => ${VERIFY_LINE}.test(x))`, 60000)
+    const lines = await ev('window.__said')
+    return { said: lines.find(x => VERIFY_LINE.test(x)) ?? `no Verify line: ${lines.join(' | ')}`, asked: requests.slice(from).filter(q => q.method !== 'OPTIONS') }
+  }
+  // The marker backup asks the proofs of the wallet's own history meanwhile: only this section's transactions count
+  const proofsIn = (asked) => asked.filter(q => /\/proof\/tsc$/.test(new URL(q.url).pathname)).map(q => new URL(q.url).pathname.split('/').at(-3)).filter(id => ids19.has(id))
+  const v1 = await verified(toWallet.txId, 0)
+  ok(v1.said === '✅ Proved back to its collection’s genesis, 2 steps (“A history”).', `★★★ an NFT two transfers from its genesis: ${v1.said}`)
+  const p1 = proofsIn(v1.asked)
+  ok(p1.length === 3 && [nftGen.tx2Id, toFirst.txId, toWallet.txId].every(id => p1.includes(id)), `★★ every step's proof asked, once each: ${p1.length}`)
+  const v2 = await verified(unminedNft.txId, 0)
+  ok(v2.said === '⏳ Every step checked, 1 step back to its collection’s genesis; waiting for a block (“A history”).', `★ the genesis's second NFT, given in a transfer not yet in a block: ${v2.said}`)
+  const v3 = await verified(edCopy.txId, 1)
+  ok(v3.said === '✅ Proved back to its collection’s genesis, 1 step (“Editions” · fees 500/1500 sats).', `★★★ an edition's copy, replicated to this wallet: ${v3.said}`)
+  const v4 = await verified(planted19.txid(), 2)
+  ok(v4.said === `❌ Not proved: output 2 of ${planted19.txid().slice(0, 10)}… is not where a transfer puts an edition (“Editions”)`,
+     `★★★ an edition's script written into a transfer's own output, every Merkle path real: ${v4.said}`)
+  const kept19 = await ev(`JSON.parse(localStorage.getItem('fxw:nftproved:${nft1.tx1Id}') ?? '{}')`)
+  ok(kept19[`${toWallet.txId}:0`]?.[0] === 2 && kept19[`${toFirst.txId}:0`]?.[0] === 1 && kept19[`${nftGen.tx2Id}:0`]?.[0] === 0 && kept19[`${nftGen.tx2Id}:1`]?.[0] === 0 &&
+     kept19[`${unminedNft.txId}:0`] == null && Object.keys(kept19).length === 4,
+     `every step proved kept, with its steps from the genesis; the one waiting not (${Object.keys(kept19).length} kept)`)
+  const v5 = await verified(toWallet.txId, 0)
+  ok(v5.said === v1.said && proofsIn(v5.asked).length === 0, `★★★ verified once, kept: Verify again asks no proof (${proofsIn(v5.asked).length} asked) and says ${v5.said}`)
+  const v6 = await verified(unminedNft.txId, 0)
+  const p6 = proofsIn(v6.asked)
+  ok(v6.said === v2.said && p6.length >= 1 && p6.every(id => id === unminedNft.txId), `Verify again on the one waiting: only its own proof asked again (${p6.length})`)
 } catch (e) {
   fail++; console.log('  ✗ ' + e.message)
 }

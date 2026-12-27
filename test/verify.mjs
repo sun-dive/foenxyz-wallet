@@ -4,7 +4,9 @@
  *
  * ★★ THE CLAIM IS NARROW AND WORTH STATING: this checks genesis plus the immediate parent, not a full
  *   lineage walk. A token is a member if its TX1 really contains a template, and its parent is either a
- *   same-collection token (a transfer) or not a token at all (a genesis mint).
+ *   same-collection token (a transfer) or not a token at all (a genesis mint). That is the quick check: it
+ *   passes a copy written into a spender's own output. Verify's walk back to the genesis is
+ *   `verifyTokenHistory`, tested in test/token-history.mjs.
  *
  * ⚠⚠ EVERY REFUSAL HERE IS A CASE WHERE SOMETHING PLAUSIBLE IS PRESENTED AS GENUINE. A token pointing at
  *   a transaction that has no template. A provider returning a different transaction from the one asked

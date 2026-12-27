@@ -32,7 +32,7 @@ import { publishSellerNote, resolveSellerNote, readNoteFromTx, noteHasContent, t
 import { publishPreview, resolvePreview, MAX_PREVIEW_BYTES } from './preview.js'
 import { publishBroadcast, resolveBroadcasts } from './broadcast.js'
 import { qrSvg, bsvPaymentUri } from './qr.js'
-import { verifyTokenLineage, verifyEditionCovenant } from './verify.js'
+import { verifyTokenLineage, verifyTokenHistory } from './verify.js'
 import { parseTemplateScript, parseFileScript, parseStorefrontScript, parseLegacyFileScript, decodeTokenRules,  } from './tokenCodec.js'
 import { cachedThumb, thumbResolved, cacheNoThumb, cacheThumbUrl, makeThumb, cachedMime, cacheMime, downscaleToAvatar } from './thumbs.js'
 import { publishProfile, resolveProfile } from './profile.js'
@@ -2088,32 +2088,50 @@ async function onTokenBackupRestore() {
   }
 }
 
+const nftProvedKept = new Map()
+const nftProvedKey = (collectionId) => `fxw:nftproved:${collectionId}`
+function nftProved(collectionId) {
+  if (!nftProvedKept.has(collectionId)) {
+    const kept = new Map()
+    try {
+      for (const [at, v] of Object.entries(JSON.parse(localStorage.getItem(nftProvedKey(collectionId)) ?? '{}'))) {
+        if (Array.isArray(v) && Number.isSafeInteger(v[0]) && typeof v[1] === 'string') kept.set(at, v)
+      }
+    } catch { }
+    nftProvedKept.set(collectionId, kept)
+  }
+  return nftProvedKept.get(collectionId)
+}
+const nftKnown = (collectionId) => ({ has: (at) => nftProved(collectionId).has(at), get: (at) => nftProved(collectionId).get(at)[0] })
+function nftKeepProved(collectionId, proved) {
+  const kept = nftProved(collectionId)
+  let added = false
+  for (const [at, n, script] of proved) {
+    const h = fxScriptHash(script)
+    if (kept.get(at)?.[0] !== n || kept.get(at)?.[1] !== h) { kept.set(at, [n, h]); added = true }
+  }
+  if (!added) return
+  try { localStorage.setItem(nftProvedKey(collectionId), JSON.stringify(Object.fromEntries(kept))) } catch { }
+}
+const nftHistoryDeps = {
+  getRawTransaction: (id) => provider.getSourceTransaction(id),
+  getProof: fxOnce((id) => provider.getMerkleProof(id)),
+  getHeader: fxOnce((height) => provider.getBlockHeader(height)),
+}
+
 async function onVerify(txId, outputIndex) {
-  setStatus('Verifying NFT lineage…')
+  setStatus('Verifying its history back to its collection’s genesis…')
   try {
     const tx = await provider.getSourceTransaction(txId)
-    const out = tx.outputs[outputIndex]
-    if (out != null && parseEditionScript(LockingScript.fromBinary(out.script)) != null) {
-      setStatus('Verifying edition against its collection…')
-      const r = await verifyEditionCovenant(tx, outputIndex, { getRawTransaction: id => provider.getSourceTransaction(id) })
-      if (!r.valid) { setStatus(`❌ ${r.reason}${r.collectionName ? ` — “${r.collectionName}”` : ''}`, 'error'); return }
-      const econ = `fees ${r.publisherFeeSats}/${r.holderFeeSats} sats`
-      let anchor = `TX1 ${short(r.collectionId ?? '')}`
-      try {
-        const conf = await provider.getTxConfirmation(r.collectionId ?? '')
-        anchor += conf != null ? ` · anchored at block ${conf.blockHeight.toLocaleString()} (${fmtUtc(conf.time * 1000)})` : ' · pending confirmation'
-      } catch { }
-      setStatus(`✅ ${r.reason}${r.collectionName ? ` — “${r.collectionName}”` : ''} · ${econ} (verified against ${anchor}).`, 'ok')
-      return
-    }
-    const deps = { getRawTransaction: (id) => provider.getSourceTransaction(id) }
-    const v = await verifyTokenLineage(tx, outputIndex, deps)
-    let name = ''
-    try {
-      const tx1 = await provider.getSourceTransaction(v.collectionId ?? '')
-      for (const o of tx1.outputs) { const tmpl = parseTemplateScript(LockingScript.fromBinary(o.script)); if (tmpl) { name = tmpl.fields.tokenName; break } }
-    } catch { }
-    setStatus(`${v.valid ? '✅' : '❌'} ${v.reason}${name ? ` — collection "${name}"` : ''}`, v.valid ? 'ok' : 'error')
+    const r = await verifyTokenHistory(tx, outputIndex, nftHistoryDeps, { known: nftKnown })
+    if (r.collectionId != null) nftKeepProved(r.collectionId, r.proved ?? [])
+    const of = [r.collectionName ? `“${r.collectionName}”` : '', r.result === 'proved' && r.terms != null ? `fees ${r.terms.publisherFeeSats}/${r.terms.holderFeeSats} sats` : '']
+      .filter(Boolean).join(' · ')
+    const tail = of ? ` (${of})` : ''
+    const steps = (n) => `${n} step${n === 1 ? '' : 's'}`
+    if (r.result === 'proved') setStatus(`✅ ${r.steps === 0 ? 'Proved: minted in its collection’s genesis' : `Proved back to its collection’s genesis, ${steps(r.steps)}`}${tail}.`, 'ok')
+    else if (r.result === 'waiting') setStatus(`⏳ Every step checked, ${steps(r.steps)} back to its collection’s genesis; waiting for a block${tail}.`, 'info')
+    else setStatus(`❌ Not proved: ${r.reason}${tail}`, 'error')
   } catch (e) {
     setStatus(`Verify failed: ${(e).message}`, 'error')
   }
