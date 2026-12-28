@@ -74,6 +74,7 @@ async function eitherService(tries) {
 }
 
 const bothServices = () => [BANANA_WOC_BASE, WOC_BASE]
+const scriptServices = () => [WOC_BASE]
 
 async function read(path, init) {
   let missing = null
@@ -442,8 +443,8 @@ export class WalletProvider {
     }))
   }
 
-  async allPages(path, what) {
-    const r = await eitherService(bothServices().map((base) => () => this.pagesFrom(base, path, what)))
+  async allPages(path, what, bases = bothServices()) {
+    const r = await eitherService(bases.map((base) => () => this.pagesFrom(base, path, what)))
     return r === NOT_FOUND ? null : r
   }
 
@@ -500,8 +501,8 @@ export class WalletProvider {
         .map((u) => ({ txId: u.tx_hash, outputIndex: u.tx_pos, satoshis: u.value, script: '', height: u.height }))
     }
     let rows = null
-    try { rows = await this.allPages(`/script/${scriptHash}/unspent/all`, 'script-unspent') } catch { rows = null }
-    if (rows == null) rows = (await this.allPages(`/script/${scriptHash}/unspent`, 'script-unspent')) ?? []
+    try { rows = await this.allPages(`/script/${scriptHash}/unspent/all`, 'script-unspent', scriptServices()) } catch { rows = null }
+    if (rows == null) rows = (await this.allPages(`/script/${scriptHash}/unspent`, 'script-unspent', scriptServices())) ?? []
     return mapRows(rows)
   }
 

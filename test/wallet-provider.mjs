@@ -316,6 +316,23 @@ ok(Object.getOwnPropertyNames(WP.WalletProvider.prototype).length >= 24,
   ok(got.length === 2, '⛔ a page of the mempool-aware list that fails is not a short answer: the confirmed list is read instead')
 }
 
+// ── ★★★ a covenant's unspent outputs come from WhatsOnChain ─────────────────────────────────────────────
+//
+// ⚠ Measured: BananaBlocks indexes only standard scripts by script hash. For a covenant's it answers 200 with an
+//   empty list, where WhatsOnChain has the outputs; believed, that reads as nothing unspent. So BananaBlocks is
+//   given that answer here, never one it would not give.
+{
+  const SH = 'c0'.repeat(32)
+  const { p, calls } = wired(url => {
+    if (url.includes('bananablocks.com') && url.includes(`/script/${SH}/`)) return resp({ script: SH, result: [], error: '' })
+    if (url.endsWith(`/script/${SH}/unspent/all`)) return resp({ result: [{ tx_hash: 'cd'.repeat(32), tx_pos: 1, value: 1, height: 900000 }] })
+    return resp(null, 404)
+  })
+  const got = await p.getUnspentByScriptHash(SH)
+  ok(got.length === 1 && got[0].outputIndex === 1, `★★★ a covenant's unspent output is found: BananaBlocks' empty list is not believed (${got.length})`)
+  ok(!calls.some(([url]) => url.includes('bananablocks.com') && url.includes('/script/')), '★ …a script is never asked of BananaBlocks')
+}
+
 // ── ★★★ unspent outputs for many scripts: in bulk, and exactly where a bulk answer cannot be trusted ──
 //
 // ⚠ Measured: the bulk calls answer at most 20 outputs per script, and the confirmed one does not flag an

@@ -1,7 +1,7 @@
 # src/walletProvider.js
 
-The wallet's network layer for BSV mainnet: BananaBlocks first for every read, and WhatsOnChain when BananaBlocks gives
-no answer or does not have it.
+The wallet's network layer for BSV mainnet: BananaBlocks first for every read but a script's, and WhatsOnChain when
+BananaBlocks gives no answer or does not have it. A script's unspent outputs are asked of WhatsOnChain alone.
 
 This is the WALLET layer -- responsible for all network operations:
   - UTXO lookup (funding transactions)
@@ -168,10 +168,13 @@ Rate-limited, with automatic retry on 429. ⛔ A 429 is never reported as an err
 
 ## Two services
 
-★★ BananaBlocks answers WhatsOnChain's own reads at `/api/v1/bsv/main`, the same paths and the same shapes (measured,
-  each read the wallet makes), so every read asks BananaBlocks first and WhatsOnChain second. Not the bulk script
-  lookup: BananaBlocks does not serve it, so it stays on WhatsOnChain and falls back to the single-script read, which
-  does switch.
+★★ BananaBlocks answers WhatsOnChain's own reads at `/api/v1/bsv/main`, the same paths and the same shapes, so every
+  read asks BananaBlocks first and WhatsOnChain second, but for a script's. Not the bulk script lookup either:
+  BananaBlocks does not serve it, so it stays on WhatsOnChain and falls back to the single-script read.
+
+⚠⚠ BY SCRIPT HASH, BANANABLOCKS INDEXES ONLY STANDARD SCRIPTS. Measured: P2PKH and P2PK the same as WhatsOnChain's;
+  any covenant, or any other non-standard script of any size, none. For a covenant's unspent list it answers 200 with
+  an empty list, which would read as nothing unspent. So a script's lookups ask WhatsOnChain alone (`scriptServices`).
 
 ⚠⚠ A BROWSER CANNOT READ WHATSONCHAIN'S 429. It comes without the header that lets a page see a cross-site answer,
   so the page sees a fetch that failed ("Failed to fetch"), not a 429 it could wait out. So a failed fetch is not
@@ -183,6 +186,7 @@ Rate-limited, with automatic retry on 429. ⛔ A 429 is never reported as an err
 | `jsonOf` | a body read as JSON; one that is not JSON is no answer |
 | `eitherService` | each service in turn: the first that has it answers. One saying "not found" is an answer, the other asked too in case it has it; rounds repeat only when no service answered at all, so one service down never slows a lookup |
 | `read` | a WhatsOnChain path asked of both services in turn; its 404 when neither has it |
+| `scriptServices` | the services a script's lookups ask: WhatsOnChain alone, BananaBlocks having no list for a non-standard script |
 | `hexIsTx` | a transaction's bytes hash to its id: otherwise they are no answer, and the other service is asked |
 
 ## class WalletProvider
@@ -622,7 +626,8 @@ async getUnspentByScriptHash(scriptHash: string): Promise<Utxo[]>
 
 At `let rows = null`:
 
-Every page: one script can hold more than 1,000 outputs, such as many copies of one edition.
+Every page: one script can hold more than 1,000 outputs, such as many copies of one edition. Asked of WhatsOnChain
+alone (`scriptServices`): BananaBlocks answers a covenant's with an empty list.
 
 ### WalletProvider.getUnspentByScriptHashes
 
