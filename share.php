@@ -20,8 +20,8 @@ $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/'); // the directory this
 if (!preg_match('/^[0-9a-f]{64}$/', $txid)) { header('Location: ' . $dir . '/'); exit; }
 
 $base  = 'https://wallet.foen.xyz' . $dir;
-$title = 'foenxyz — content you own that pays you as it spreads';
-$desc  = 'Publish content as a foenxyz NFT buyers truly own — self-replicating, with publisher and holder royalties enforced on-chain by BSV.';
+$title = 'foenxyz · the wallet';
+$desc  = 'Wallet to hatch, grow, burst, buy/sell foenxyz and replicate eggs';
 $image = $base . '/brand/og-banner.jpg';
 $haveCover = false;
 
