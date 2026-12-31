@@ -3198,9 +3198,9 @@ async function onFxOpen(t) {
 
 function fxOpenButtonEl(t) {
   const b = document.createElement('button')
-  b.textContent = 'OPEN'
+  b.textContent = '🧬 3D view'
   b.className = 'secondary'
-  b.title = 'See it in 3D, with its traits'
+  b.title = 'See it in 3D, with its DNA scan and its 42 traits'
   b.dataset.open = fxOutpoint(t)
   b.onclick = () => void onFxOpen(t)
   return b

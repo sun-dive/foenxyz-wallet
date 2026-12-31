@@ -24,7 +24,7 @@
  * link: its holder's Share copies it, and opened in the wallet it shows the bird where it is now, followed while its
  * seller holds it, with Buy; the buy the page broadcast is judged whole. And Verify on a collection's NFT and edition:
  * every step back to its collection's genesis, a copy written into a spender's own output not proved, the genesis's proof
- * asked once, every step kept. And OPEN: the egg or bird in 3D on foen.xyz, the link it opens carrying each one's script,
+ * asked once, every step kept. And 🧬 3D view: the egg or bird on foen.xyz, the link it opens carrying each one's script,
  * and an egg's own traits as its hatch will write them.
  *
  *   node test/foenxyz-browser.mjs [--shots <folder>]        (CHROMIUM=/path/to/chromium to choose the browser)
@@ -740,7 +740,7 @@ try {
      `★★ its card: its facts, its price, Buy (${JSON.stringify(seen?.buttons)}), the link cleared from the address`)
   await ev("(window.__opened = [], window.open = (...a) => { window.__opened.push(a); return null }, document.querySelector('#tokenModalBody button[data-open]').click(), 1)")
   ok((await ev('window.__opened.map(a => a[0]).join()')) === `https://foen.xyz/pet/#script=${sale.lockHex.slice(0, 2 * F.FOENXYZ_FIELDS_BYTES)}`,
-     'its OPEN: that phoenix alone in 3D, to look at before buying')
+     'its 3D view: that phoenix alone, to look at before buying')
   replies = [{ accept: true }]
   const said11 = dialogs.length, was11 = await statusNow()
   await ev(`document.querySelector('#tokenModalBody button[data-spend="buy"]').click(), 1`)
@@ -1327,7 +1327,7 @@ try {
   const v7 = await verified(soonGen.txId, 0)
   ok(v7.said === '⏳ Minted in its collection’s genesis; the genesis is waiting for a block (“Not yet in a block”).', `★ a collection's genesis not yet in a block: ${v7.said}`)
 
-  console.log("20 · OPEN: an egg or a bird in 3D on foen.xyz, its script and an egg's own traits in the link")
+  console.log("20 · 🧬 3D view: an egg or a bird on foen.xyz, its script and an egg's own traits in the link")
   walletKey = Uint8Array.from(Buffer.from(await ev("document.getElementById('pubkey').textContent.trim()"), 'hex'))
   const bird20 = record('a phoenix to see', F.foenxyzScript(bird({}, walletKey)))
   const mined20 = record('an egg to scan', F.foenxyzScript(anEgg({ holder: walletKey, born: Buffer.from(birth, 'hex').reverse() })))
@@ -1342,13 +1342,13 @@ try {
   const openOf = (t) => `document.querySelector('#tokens button[data-open="${t.txId}:0"]')`
   const opened = async (button) => { const n = await ev('window.__opened.length'); await ev(`${button}.click(), 1`); await until(`window.__opened.length > ${n}`); return ev('window.__opened.at(-1)') }
   const part = (t) => `script=${t.lockHex.slice(0, 2 * F.FOENXYZ_FIELDS_BYTES)}`, own20 = toHex(B.hatchTraits(plain, HEADER))
-  ok((await ev("[...document.querySelectorAll('#tokens .fx-token .actions')].map(a => [...a.querySelectorAll('button')].slice(0, 2).map(b => b.textContent).join(' ')).join(' | ')")) === 'Verify OPEN | Verify OPEN | Verify OPEN',
-     'every card offers OPEN, after Verify')
+  ok((await ev("[...document.querySelectorAll('#tokens .fx-token .actions')].map(a => [...a.querySelectorAll('button')].slice(0, 2).map(b => b.textContent).join(' ')).join(' | ')")) === Array(3).fill('Verify 🧬 3D view').join(' | '),
+     'every card offers its 3D view, after Verify')
   const egg20 = await opened(openOf(mined20))
   ok(egg20?.[0] === `https://foen.xyz/pet/#${part(bird20)}&${part(mined20)}&dna=${own20}&at=1` && egg20[1] === '_blank' && egg20[2] === 'noopener,noreferrer',
-     `★★ an egg's OPEN: every one shown in My pets, in that order, the egg with the traits its hatch will write, and which was opened (${egg20?.[0].length} characters)`)
+     `★★ an egg's 3D view: every one shown in My pets, in that order, the egg with the traits its hatch will write, and which was opened (${egg20?.[0].length} characters)`)
   ok(own20 !== toHex(plain) && own20.length === 84, "its own traits, not its parent's")
-  ok((await opened(openOf(bird20)))?.[0] === `https://foen.xyz/pet/#${part(bird20)}&${part(mined20)}&dna=${own20}&at=0`, "a bird's OPEN: the same, opened at the bird; the copy not yet mined left out")
+  ok((await opened(openOf(bird20)))?.[0] === `https://foen.xyz/pet/#${part(bird20)}&${part(mined20)}&dna=${own20}&at=0`, "a bird's 3D view: the same, opened at the bird; the copy not yet mined left out")
   const soon20 = await opened(openOf(copy20))
   ok(soon20?.[0] === `https://foen.xyz/pet/#${part(bird20)}&${part(mined20)}&dna=${own20}&${part(copy20)}&at=2`, 'a copy not yet mined, opened: no traits given for it')
   ok(await until("document.querySelector('#status a')?.textContent === 'See this egg in 3D ↗'") && await ev("document.querySelector('#status a').href") === soon20[0],
