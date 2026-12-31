@@ -16,8 +16,8 @@ import { analyseCosign, cosignTransaction,  } from './cosign.js'
 import { sendPayment, planPayment, assertValidAddress } from './payment.js'
 import { parseEditionScript, editionSupportsBurn } from './covenant.js'
 import { createTransfer, scanIncoming } from './transfer.js'
-import { parseFoenxyzScript, foenxyzCopyKey, FOENXYZ_PHASE } from './foenxyz.js'
-import { scanIncomingFoenxyz, spendFoenxyz, scriptHashOf, claimFoenxyzGift, foenxyzGiftSats, foenxyzHolderOf } from './foenxyzBuilder.js'
+import { parseFoenxyzScript, foenxyzCopyKey, FOENXYZ_PHASE, FOENXYZ_FIELDS_BYTES } from './foenxyz.js'
+import { scanIncomingFoenxyz, spendFoenxyz, scriptHashOf, claimFoenxyzGift, foenxyzGiftSats, foenxyzHolderOf, hatchTraits } from './foenxyzBuilder.js'
 import { walkFoenxyz, quickFoenxyz, tokenOutputsOf, FOENXYZ_GENESIS, FOENXYZ_COLLECTION } from './foenxyzWalk.js'
 import { packAlbum, parseAlbum, isAlbum, ALBUM_MIME, MAX_ALBUM_TRACKS } from './album.js'
 import { packManifest, parseManifest, isManifest, MANIFEST_MIME } from './refManifest.js'
@@ -2833,6 +2833,7 @@ function renderTokens(skipWarm = false) {
     return (b.addedAt ?? '').localeCompare(a.addedAt ?? '')
   })
   const birds = held.filter(t => t.kind === FOENXYZ)
+  fxBirds = birds
   renderCollections(host, held.filter(t => t.kind !== FOENXYZ), skipWarm, birds.length > 0)
   if (birds.length > 0) {
     fxRecall(birds); host.prepend(foenxyzSectionEl(birds)); void refreshFoenxyzClock(birds); void refreshFoenxyzWalks(birds)
@@ -2846,7 +2847,9 @@ const FX_ADVANCE_AFTER = 75600
 const FX_STAGES = 21
 let fxClock = { mtp: null, lag: 3600, at: 0 }
 const fxBirthTimes = new Map()
+const fxBirthBlocks = new Map()
 const fxBirthTried = new Map()
+let fxBirds = []
 
 const fxState = (t) => { try { return parseFoenxyzScript(hexBytes(t.lockHex ?? '')) } catch { return null } }
 const fxBirthTxId = (t, s) => (s.born.every(b => b === 0) ? t.txId : toHex(Uint8Array.from(s.born).reverse()))
@@ -2868,9 +2871,44 @@ async function refreshFoenxyzClock(birds) {
     const id = fxBirthTxId(t, s)
     if (fxBirthTimes.has(id) || Date.now() - (fxBirthTried.get(id) ?? 0) < 60000) continue
     fxBirthTried.set(id, Date.now())
-    try { const c = await provider.getTxConfirmation(id); if (c?.time > 0) { fxBirthTimes.set(id, c.time); changed = true } } catch { }
+    try {
+      const c = await provider.getTxConfirmation(id)
+      if (c?.time > 0) { fxBirthTimes.set(id, c.time); if (c.blockHash != null) fxBirthBlocks.set(id, c.blockHash); changed = true }
+    } catch { }
   }
   if (changed) renderTokens(true)
+  void refreshFoenxyzDna(birds)
+}
+
+const fxDna = new Map()
+const fxDnaTried = new Map()
+let fxDnaReading = false
+const fxHeaderOf = fxOnce((hash) => provider.getBlockHeaderBytes(hash))
+
+async function fxReadDna(t, s) {
+  const id = fxBirthTxId(t, s)
+  if (!fxBirthBlocks.has(id)) {
+    const c = await provider.getTxConfirmation(id)
+    if (c?.blockHash == null) return
+    fxBirthTimes.set(id, c.time)
+    fxBirthBlocks.set(id, c.blockHash)
+  }
+  fxDna.set(id, toHex(hatchTraits(s.traits, await fxHeaderOf(fxBirthBlocks.get(id)))))
+}
+
+async function refreshFoenxyzDna(birds) {
+  if (fxDnaReading) return
+  fxDnaReading = true
+  try {
+    for (const t of birds) {
+      const s = fxState(t)
+      if (s?.phase !== FOENXYZ_PHASE.EGG) continue
+      const id = fxBirthTxId(t, s)
+      if (fxDna.has(id) || !fxBirthBlocks.has(id) || Date.now() - (fxDnaTried.get(id) ?? 0) < 60000) continue
+      fxDnaTried.set(id, Date.now())
+      try { await fxReadDna(t, s) } catch { }
+    }
+  } finally { fxDnaReading = false }
 }
 
 const FX_PROVED_KEY = `fxw:fxproved:${FOENXYZ_GENESIS}`
@@ -3124,8 +3162,48 @@ function fxVerifyButtonEl(t) {
 function fxVerifyRowEl(t) {
   const actions = document.createElement('div')
   actions.className = 'actions'
-  actions.append(fxVerifyButtonEl(t))
+  actions.append(fxVerifyButtonEl(t), fxOpenButtonEl(t))
   return actions
+}
+
+const FX_PET = 'https://foen.xyz/pet/'
+const FX_PET_MOST = 60
+
+function fxPetUrl(t) {
+  const dnaOf = (x, s) => (s.phase === FOENXYZ_PHASE.EGG ? fxDna.get(fxBirthTxId(x, s)) : '')
+  const part = (x) => {
+    const dna = dnaOf(x, fxState(x))
+    return `script=${x.lockHex.slice(0, 2 * FOENXYZ_FIELDS_BYTES)}${dna ? `&dna=${dna}` : ''}`
+  }
+  const known = (x) => { const s = fxState(x); return s != null && dnaOf(x, s) != null }
+  const at = fxOutpoint(t)
+  const all = [...fxGroups(fxBirds).values()].flat().filter(x => fxOutpoint(x) === at || known(x))
+  const i = all.findIndex(x => fxOutpoint(x) === at)
+  if (i < 0) return `${FX_PET}#${part(t)}`
+  const from = Math.max(0, Math.min(i - FX_PET_MOST / 2, all.length - FX_PET_MOST))
+  return `${FX_PET}#${all.slice(from, from + FX_PET_MOST).map(part).join('&')}&at=${i - from}`
+}
+
+async function onFxOpen(t) {
+  const s = fxState(t)
+  const open = () => { const url = fxPetUrl(t); window.open(url, '_blank', 'noopener,noreferrer'); return url }
+  if (s.phase !== FOENXYZ_PHASE.EGG || fxDna.has(fxBirthTxId(t, s))) { open(); return }
+  setStatus("Reading the egg's block…")
+  let unread = null
+  try { await fxReadDna(t, s) } catch (e) { unread = (e).message }
+  const url = open()
+  if (unread != null) setStatus(`The egg's block could not be read, so its DNA cannot be scanned yet: ${unread}`, 'error')
+  else setStatusHtml(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">See this egg in 3D ↗</a>`, 'ok')
+}
+
+function fxOpenButtonEl(t) {
+  const b = document.createElement('button')
+  b.textContent = 'OPEN'
+  b.className = 'secondary'
+  b.title = 'See it in 3D, with its traits'
+  b.dataset.open = fxOutpoint(t)
+  b.onclick = () => void onFxOpen(t)
+  return b
 }
 
 async function onFxVerify(t) {
@@ -3151,7 +3229,7 @@ async function onFxVerify(t) {
 function foenxyzActionsEl(t, s) {
   const actions = document.createElement('div')
   actions.className = 'actions'
-  actions.append(fxVerifyButtonEl(t))
+  actions.append(fxVerifyButtonEl(t), fxOpenButtonEl(t))
   const button = (label, spend, primary = false) => {
     const b = document.createElement('button')
     b.textContent = label

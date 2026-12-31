@@ -2465,8 +2465,8 @@ read: at most once a minute. A spend that waits can be sent once the network's t
 const fxBirthTimes: Map<string, number>
 ```
 
-An egg's block time, by the transaction it was born in (`born`, or the one it sits in until it first moves). One not
-yet mined is asked again after a minute at most (`fxBirthTried`).
+An egg's block time, by the transaction it was born in (`born`, or the one it sits in until it first moves), and with
+it that block's hash (`fxBirthBlocks`). One not yet mined is asked again after a minute at most (`fxBirthTried`).
 
 ## refreshFoenxyzClock
 
@@ -2475,7 +2475,21 @@ async function refreshFoenxyzClock(birds: StoredToken[]): Promise<void>
 ```
 
 Reads the network's time and each egg's block through the provider (BananaBlocks first, then WoC, every call in the
-one queue), and draws My pets again when either is new.
+one queue), and draws My pets again when either is new. Then the eggs' own traits (`refreshFoenxyzDna`).
+
+## fxDna · fxReadDna · refreshFoenxyzDna
+
+```ts
+const fxDna: Map<string, string>
+async function fxReadDna(t: StoredToken, s: FoenxyzState): Promise<void>
+async function refreshFoenxyzDna(birds: StoredToken[]): Promise<void>
+```
+
+An egg's own 42 traits, hex, by the transaction it was born in: fixed once that block is mined, and what its hatch will
+write. Its script lists its parent's; its own are worked out as the hatch works them out (`hatchTraits`), from the 80-byte
+header of its block, checked against the block's hash by the provider. Each block's header is asked once (`fxHeaderOf`).
+Read in the background after the eggs' blocks, one at a time, so a card's OPEN has them ready; one that could not be read
+is asked again after a minute at most (`fxDnaTried`). Kept for the visit only.
 
 ## fxWalks
 
@@ -2709,8 +2723,8 @@ minutes, Burn, 🎁 Gift, 📥 Gift links and ♻ Reclaim gifts as a collection'
 wallet laid, 📣 Broadcast and 👥 Buyers, as a publisher's copy has them (`onBroadcast`, `onViewBuyers`). A phoenix, for its holder: Transfer, Price, Advance below stage 21 once 21 hours have passed since
 the last, Burst once fully grown (stage 21), the network's time past its last advance, Share while it is for sale (it copies the phoenix's buy
 link, `fxBuyLink`), and 🎁 Gift. A bird given by a link and not yet claimed: 📥 Gift link and ♻ Reclaim gift alone. A
-phoenix for sale that someone else holds: Buy. Verify first on every card, as on a collection's copy; in a watch-only
-wallet, Verify alone (`fxVerifyRowEl`).
+phoenix for sale that someone else holds: Buy. Verify first on every card, then OPEN, as on a collection's copy; in a
+watch-only wallet, those two alone (`fxVerifyRowEl`).
 
 ## fxVerifyButtonEl · fxVerifyRowEl
 
@@ -2719,8 +2733,29 @@ function fxVerifyButtonEl(t: StoredToken): HTMLButtonElement
 function fxVerifyRowEl(t: StoredToken): HTMLElement
 ```
 
-A card's Verify (`onFxVerify`), marked `data-verify` with the card's outpoint; and a row holding Verify alone, for a
-watch-only wallet, which sends nothing but can check everything.
+A card's Verify (`onFxVerify`), marked `data-verify` with the card's outpoint; and a row holding Verify and OPEN alone,
+for a watch-only wallet, which sends nothing but can check and see everything.
+
+## fxOpenButtonEl · onFxOpen · fxPetUrl
+
+```ts
+function fxOpenButtonEl(t: StoredToken): HTMLButtonElement
+async function onFxOpen(t: StoredToken): Promise<void>
+function fxPetUrl(t: StoredToken): string
+```
+
+A card's OPEN, marked `data-open` with the card's outpoint: the egg or bird in 3D with its 42 traits, on foen.xyz/pet, in
+a tab of its own. An egg's DNA scan there shows its own traits before it hatches, so its holder knows which copies to
+hatch and which to burn. The game's drawing code stays on foen.xyz; the wallet never loads it, and the page is given
+no key.
+
+- All the page draws is in the link, after its `#`, which no browser sends to a site: `script=` the first 175 bytes of a
+  token's script, its fields; then for an egg `dna=` its own traits (`fxDna`). One pair for each egg and bird shown in My
+  pets, in the order shown, so the page goes from one to the next; `at=` which one was opened. At most 60 of them, those
+  nearest the one opened. An egg whose own traits are not read yet is left out, unless it is the one opened.
+- A browser opens a tab only at the tap itself. Where an egg's traits are not read yet, its block is asked for first, and
+  a link to the same page is left in the status line, for a browser that refuses the tab by then. An egg not yet mined opens
+  without `dna`, and the page says why it cannot be scanned.
 
 ## onFxVerify
 
